@@ -8,7 +8,8 @@
         "test": "c8 mocha --timeout=3000"
     },
     "dependencies": {
-        "express": "^5.1.0"
+        "express": "^5.1.0",
+        "mongoose": "^9.13.2"
     },
     "devDependencies": {
       "c8": "^10.1.3",
