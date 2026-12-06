@@ -3,6 +3,7 @@ const path = require("node:path")
 const authRoutes = require("./routes/auth")
 const profileRoutes = require("./routes/profile")
 const { apiNotFound, errorHandler } = require("./middleware/errors")
+const validate = require("./validators")
 const app = express()
 
 app.use(express.json())
@@ -81,35 +82,20 @@ app.delete("/api/wears/:id", (req, res) => {
   res.json({ id: removed.id })
 })
 
-app.post("/api/items/:itemId/wears", (req, res) => {
-  let itemExists = false
-
-  for (let i = 0; i < items.length; i++) {
-    if (items[i].id === req.params.itemId) {
-      itemExists = true
-    }
+function requireItem(onMissing) {
+  return (req, res, next) => {
+    const item = items.find(item => item.id === req.params.itemId)
+    if (!item) return onMissing(res)
+    res.locals.item = item
+    next()
   }
+}
 
-  if (!itemExists) {
-    return res.status(404).json({ message: "item not found" })
-  }
+const requireWearItem = requireItem(res => res.status(404).json({ message: "item not found" }))
+const requireClosetItem = requireItem(res => res.json({ error: "item not found" }))
 
-  let date = new Date().toISOString().slice(0, 10)
-  if (req.body && req.body.date) {
-    date = req.body.date
-  }
-
-  let dateIsValid = typeof date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(date)
-  if (dateIsValid) {
-    const parsed = new Date(date)
-    if (isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== date) {
-      dateIsValid = false
-    }
-  }
-
-  if (!dateIsValid) {
-    return res.status(400).json({ message: "date must be a real date in YYYY-MM-DD format" })
-  }
+app.post("/api/items/:itemId/wears", requireWearItem, validate.logWear, (req, res) => {
+  const date = req.body?.date || new Date().toISOString().slice(0, 10)
 
   let newWear = {
     id: "wear-" + nextWearNumber,
@@ -123,12 +109,7 @@ app.post("/api/items/:itemId/wears", (req, res) => {
   res.status(201).json(newWear)
 })
 
-app.post("/api/items/new", (req, res) => {
-    if (!req.body.name || !req.body.price || !req.body.category) {
-      res.json({ error: "name, price and category are required" })
-      return
-    }
-  
+app.post("/api/items/new", validate.addItem, (req, res) => {
     let newId = "item-" + nextItemNumber
     nextItemNumber = nextItemNumber + 1
   
@@ -184,30 +165,9 @@ app.get("/api/items/:itemId/wears", (req, res) => {
     res.json(itemWears)
   })
 
-  app.post("/api/items/:itemId/bulk-log", (req, res) => {
-    let itemExists = false
-  
-    for (let i = 0; i < items.length; i++) {
-      if (items[i].id === req.params.itemId) {
-        itemExists = true
-      }
-    }
-  
-    if (!itemExists) {
-      res.json({ error: "item not found" })
-      return
-    }
-  
-    let count = 0
-    if (req.body) {
-      count = Number(req.body.count)
-    }
-  
-    if (isNaN(count) || count <= 0 || count % 1 !== 0) {
-      res.json({ error: "estimated wears must be a positive whole number" })
-      return
-    }
-  
+  app.post("/api/items/:itemId/bulk-log", requireClosetItem, validate.bulkLog, (req, res) => {
+    const count = Number(req.body.count)
+
     let newWear = {
       id: "wear-" + nextWearNumber,
       itemId: req.params.itemId,
@@ -222,25 +182,14 @@ app.get("/api/items/:itemId/wears", (req, res) => {
     res.json(newWear)
   })
 
-app.post("/api/items/:itemId/edit", (req, res) => {
-  let updatedItem = null
-
-  for (let i = 0; i < items.length; i++) {
-    if (items[i].id === req.params.itemId) {
-      items[i].name = req.body.name
-      items[i].category = req.body.category
-      items[i].price = Number(req.body.price)
-      items[i].purchaseDate = req.body.purchaseDate
-      items[i].imageUrl = req.body.imageUrl
-      updatedItem = items[i]
-    }
-  }
-
-  if (updatedItem) {
-    res.json(updatedItem)
-  } else {
-    res.json({ error: "item not found" })
-  }
+app.post("/api/items/:itemId/edit", requireClosetItem, validate.editItem, (req, res) => {
+  const item = res.locals.item
+  item.name = req.body.name
+  item.category = req.body.category
+  item.price = Number(req.body.price)
+  item.purchaseDate = req.body.purchaseDate
+  item.imageUrl = req.body.imageUrl
+  res.json(item)
 })
 
 app.post("/api/items/:itemId/delete", (req, res) => {
