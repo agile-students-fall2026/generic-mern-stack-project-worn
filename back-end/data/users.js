@@ -1,4 +1,5 @@
 const crypto = require('node:crypto')
+const demoUser = require('./demoUser')
 
 const { MIN_PASSWORD_LENGTH, isValidEmail, isValidPassword } = require('../validators')
 
@@ -87,7 +88,7 @@ function resetUsers() {
   users = []
   sessions = new Map()
   nextUserNumber = 1
-  createUser({ name: 'Demo User', email: 'demo@worn.app', password: 'password123' })
+  createUser(demoUser)
 }
 
 resetUsers()
