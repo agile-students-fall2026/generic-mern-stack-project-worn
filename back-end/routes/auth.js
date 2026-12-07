@@ -1,20 +1,13 @@
 const express = require('express')
 const users = require('../data/users')
 const requireAuth = require('../middleware/requireAuth')
+const validate = require('../validators')
 
 const router = express.Router()
 
-router.post('/signup', (req, res) => {
+router.post('/signup', validate.signup, (req, res) => {
   const { email, password } = req.body ?? {}
 
-  if (!users.isValidEmail(email)) {
-    return res.status(400).json({ message: 'Enter a valid email address.' })
-  }
-  if (!users.isValidPassword(password)) {
-    return res
-      .status(400)
-      .json({ message: `Use at least ${users.MIN_PASSWORD_LENGTH} characters.` })
-  }
   if (users.findUserByEmail(email)) {
     return res.status(409).json({ message: 'An account with that email already exists.' })
   }
@@ -24,12 +17,8 @@ router.post('/signup', (req, res) => {
   res.status(201).json({ user: users.publicUser(user), token })
 })
 
-router.post('/login', (req, res) => {
+router.post('/login', validate.login, (req, res) => {
   const { email, password } = req.body ?? {}
-
-  if (typeof email !== 'string' || !email.trim() || typeof password !== 'string' || !password) {
-    return res.status(400).json({ message: 'Enter your email and password.' })
-  }
 
   const user = users.findUserByEmail(email)
   if (!user || !users.passwordMatches(password, user.passwordHash)) {
@@ -45,12 +34,8 @@ router.post('/logout', requireAuth, (req, res) => {
   res.status(204).end()
 })
 
-router.post('/forgot-password', (req, res) => {
+router.post('/forgot-password', validate.forgotPassword, (req, res) => {
   const { email } = req.body ?? {}
-
-  if (!users.isValidEmail(email)) {
-    return res.status(400).json({ message: 'Enter a valid email address.' })
-  }
 
   const user = users.findUserByEmail(email)
   if (user) {

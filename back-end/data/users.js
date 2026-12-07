@@ -1,7 +1,6 @@
 const crypto = require('node:crypto')
 
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-const MIN_PASSWORD_LENGTH = 8
+const { MIN_PASSWORD_LENGTH, isValidEmail, isValidPassword } = require('../validators')
 
 let users = []
 let sessions = new Map()
@@ -9,14 +8,6 @@ let nextUserNumber = 1
 
 function normalizeEmail(email) {
   return typeof email === 'string' ? email.trim().toLowerCase() : ''
-}
-
-function isValidEmail(email) {
-  return EMAIL_PATTERN.test(normalizeEmail(email))
-}
-
-function isValidPassword(password) {
-  return typeof password === 'string' && password.length >= MIN_PASSWORD_LENGTH
 }
 
 function hashPassword(password, salt = crypto.randomBytes(16).toString('hex')) {
