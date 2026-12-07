@@ -4,12 +4,15 @@
     "description": "express server for worn",
     "main": "server.js",
     "scripts": {
+        "seed": "node scripts/seed-demo.js",
         "start": "node server.js",
         "test": "c8 mocha --timeout=3000"
     },
     "dependencies": {
+        "dotenv": "^18.0.10",
         "express": "^5.1.0",
-        "express-validator": "^7.3.2"
+        "express-validator": "^7.3.2",
+        "mongoose": "^9.13.2"
     },
     "devDependencies": {
       "c8": "^10.1.3",
