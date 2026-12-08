@@ -75,17 +75,13 @@ export function deleteItem(itemId) {
   return respond({ id: itemId })
 }
 
-// All wears, or only one item's wears when itemId is given. Newest first.
 export async function getWears(itemId) {
   let path = '/api/wears'
   if (itemId) {
     path = `/api/wears?itemId=${encodeURIComponent(itemId)}`
-  }\
+  }
   const result = await apiGet(path)
   return result.sort((a, b) => b.date.localeCompare(a.date))
-export function getWears(itemId) {
-  const result = itemId ? wears.filter((w) => w.itemId === itemId) : wears
-  return respond([...result].sort((a, b) => b.date.localeCompare(a.date)))
 }
 
 export function logWear(itemId, date = today()) {
