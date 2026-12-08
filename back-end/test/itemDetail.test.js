@@ -1,66 +1,104 @@
-const chai = require('chai')
-const chaiHttp = require('chai-http')
-const { expect } = chai
+require("dotenv").config()
+const chai = require("chai")
+const chaiHttp = require("chai-http")
+const mongoose = require("mongoose")
+const server = require("../app")
+const Item = require("../models/Item")
+const Wear = require("../models/Wear")
 
 chai.use(chaiHttp)
+chai.should()
 
-describe('Item detail routes', () => {
-  let app
+describe("Item detail routes", () => {
+  let testItem
+  let otherItem
 
-  beforeEach(() => {
-    // Give each test fresh in-memory items and wears.
-    delete require.cache[require.resolve('../app')]
-    app = require('../app')
+  before(async function () {
+    this.timeout(10000)
+    await mongoose.connect(process.env.MONGODB_URI)
+    testItem = await Item.create({ userId: new mongoose.Types.ObjectId(), name: "Test shirt", category: "Tops", price: 40 })
+    otherItem = await Item.create({ userId: new mongoose.Types.ObjectId(), name: "Test pants", category: "Bottoms", price: 60 })
   })
 
-  it('returns an item without changing it', async () => {
-    const first = await chai.request(app).get('/api/items/item-1')
-    const second = await chai.request(app).get('/api/items/item-1')
-    expect(first).to.have.status(200)
-    expect(first).to.be.json
-    expect(first.body).to.include({ id: 'item-1', price: 68 })
-    expect(second.body).to.deep.equal(first.body)
+  after(async function () {
+    this.timeout(10000)
+    await Wear.deleteMany({ itemId: [testItem._id, otherItem._id] })
+    await Item.deleteMany({ _id: [testItem._id, otherItem._id] })
+    await mongoose.disconnect()
   })
 
-  it('returns a JSON 404 message for a missing item', async () => {
-    const response = await chai.request(app).get('/api/items/missing')
-    expect(response).to.have.status(404)
-    expect(response.body).to.deep.equal({ message: 'item not found' })
+  it("it should respond with the item when the id is real", async () => {
+    const res = await chai.request(server).get("/api/items/" + testItem.id)
+    res.should.have.status(200)
+    res.body.should.have.property("name", "Test shirt")
+    res.body.should.have.property("price", 40)
   })
 
-  it('removes an entire estimate while preserving other wears and the item', async () => {
-    const selected = await chai.request(app).post('/api/items/item-1/bulk-log').send({ count: 12 })
-    const sameItem = await chai.request(app).post('/api/items/item-1/bulk-log').send({ count: 3 })
-    const otherItem = await chai.request(app).post('/api/items/item-2/bulk-log').send({ count: 7 })
-
-    const removed = await chai.request(app).delete(`/api/wears/${selected.body.id}`)
-    expect(removed).to.have.status(200)
-    expect(removed.body).to.deep.equal({ id: selected.body.id })
-    const history = await chai.request(app).get('/api/items/item-1/wears')
-    expect(history.body).to.deep.equal([sameItem.body])
-    const otherHistory = await chai.request(app).get('/api/items/item-2/wears')
-    expect(otherHistory.body).to.deep.equal([otherItem.body])
-    const item = await chai.request(app).get('/api/items/item-1')
-    expect(item).to.have.status(200)
-
-    const repeated = await chai.request(app).delete(`/api/wears/${selected.body.id}`)
-    expect(repeated).to.have.status(404)
-    expect(repeated.body).to.deep.equal({ message: 'wear not found' })
+  it("it should respond with an error when the id is not real", async () => {
+    const res = await chai.request(server).get("/api/items/not-a-real-item")
+    res.should.have.status(404)
+    res.body.should.have.property("message", "item not found")
   })
 
-  it('leaves an empty history after deleting the last wear', async () => {
-    const wear = await chai.request(app).post('/api/items/item-1/bulk-log').send({ count: 5 })
-    await chai.request(app).delete(`/api/wears/${wear.body.id}`)
-    const history = await chai.request(app).get('/api/items/item-1/wears')
-    expect(history.body).to.deep.equal([])
+  it("it should respond with an error when the item is not in the database", async () => {
+    const res = await chai.request(server).get("/api/items/" + new mongoose.Types.ObjectId())
+    res.should.have.status(404)
+    res.body.should.have.property("message", "item not found")
   })
 
-  it('does not change history when the wear ID is missing', async () => {
-    const wear = await chai.request(app).post('/api/items/item-1/bulk-log').send({ count: 5 })
-    const response = await chai.request(app).delete('/api/wears/missing')
-    expect(response).to.have.status(404)
-    expect(response.body).to.deep.equal({ message: 'wear not found' })
-    const history = await chai.request(app).get('/api/items/item-1/wears')
-    expect(history.body).to.deep.equal([wear.body])
+  it("it should save a wear in the database", async () => {
+    const res = await chai.request(server).post("/api/items/" + testItem.id + "/wears").send({ date: "2026-12-01" })
+    res.should.have.status(201)
+    res.body.should.have.property("type", "logged")
+    res.body.should.have.property("date", "2026-12-01")
+
+    const savedWear = await Wear.findById(res.body.id)
+    savedWear.date.should.equal("2026-12-01")
+  })
+
+  it("it should accept a leap day and reject a date that does not exist", async () => {
+    const bad = await chai.request(server).post("/api/items/" + testItem.id + "/wears").send({ date: "2025-02-29" })
+    bad.should.have.status(400)
+    bad.body.should.have.property("message", "date must be a real date in YYYY-MM-DD format")
+
+    const good = await chai.request(server).post("/api/items/" + testItem.id + "/wears").send({ date: "2024-02-29" })
+    good.should.have.status(201)
+    good.body.should.have.property("date", "2024-02-29")
+  })
+
+  it("it should respond with an error when logging a wear for an item that is not real", async () => {
+    const res = await chai.request(server).post("/api/items/not-a-real-item/wears").send({ date: "2026-12-01" })
+    res.should.have.status(404)
+    res.body.should.have.property("message", "item not found")
+  })
+
+  it("it should only show the wears for the item that was asked for", async () => {
+    await chai.request(server).post("/api/items/" + otherItem.id + "/wears").send({ date: "2026-12-02" })
+
+    const res = await chai.request(server).get("/api/wears?itemId=" + testItem.id)
+    res.should.have.status(200)
+    res.body.should.be.a("array")
+    res.body.length.should.equal(2)
+    for (let i = 0; i < res.body.length; i++) {
+      res.body[i].itemId.should.equal(testItem.id)
+    }
+  })
+
+  it("it should delete a wear and not find it again", async () => {
+    const made = await chai.request(server).post("/api/items/" + testItem.id + "/wears").send({ date: "2026-11-30" })
+
+    const res = await chai.request(server).delete("/api/wears/" + made.body.id)
+    res.should.have.status(200)
+    res.body.should.deep.equal({ id: made.body.id })
+
+    const again = await chai.request(server).delete("/api/wears/" + made.body.id)
+    again.should.have.status(404)
+    again.body.should.have.property("message", "wear not found")
+  })
+
+  it("it should respond with an error when the wear id is not real", async () => {
+    const res = await chai.request(server).delete("/api/wears/missing")
+    res.should.have.status(404)
+    res.body.should.have.property("message", "wear not found")
   })
 })

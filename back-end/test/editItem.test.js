@@ -19,33 +19,6 @@ describe("GET request to /api/categories route", () => {
   })
 })
 
-describe("GET request to /api/items/:itemId route", () => {
-  it("it should respond with the item when the id is real", done => {
-    chai
-      .request(server)
-      .get("/api/items/item-1")
-      .end((err, res) => {
-        res.should.have.status(200)
-        res.body.should.be.a("object")
-        res.body.should.have.property("id", "item-1")
-        res.body.should.have.property("name", "White oxford shirt")
-        done()
-      })
-  })
-
-  it("it should respond with an error when the id is not real", done => {
-    chai
-      .request(server)
-      .get("/api/items/not-a-real-item")
-      .end((err, res) => {
-        res.should.have.status(404)
-        res.body.should.be.a("object")
-        res.body.should.have.property("message", "item not found")
-        done()
-      })
-  })
-})
-
 describe("POST request to /api/items/:itemId/edit route", () => {
   it("it should respond with the updated item when the id is real", done => {
     chai
