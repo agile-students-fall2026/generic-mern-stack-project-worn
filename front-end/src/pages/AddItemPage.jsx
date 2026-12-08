@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Button, Input, PageHeader, Toggle } from '../components'
 import axios from 'axios'
- 
+
 const AddItemPage = () => {
   const navigate = useNavigate()
   const [categories, setCategories] = useState([])
@@ -10,47 +10,61 @@ const AddItemPage = () => {
   const [price, setPrice] = useState('')
   const [category, setCategory] = useState('')
   const [purchaseDate, setPurchaseDate] = useState('')
+  const [photo, setPhoto] = useState(null)
   const [imageUrl, setImageUrl] = useState(null)
   const [alreadyOwned, setAlreadyOwned] = useState(false)
   const [pastWears, setPastWears] = useState('')
- 
+  const [error, setError] = useState('')
+
   useEffect(() => {
     axios.get('/api/categories').then(response => {
       setCategories(response.data)
     })
   }, [])
- 
+
   const choosePhoto = event => {
     const file = event.target.files[0]
     if (file) {
+      setPhoto(file)
       setImageUrl(URL.createObjectURL(file))
     }
   }
- 
+
   const saveItem = async () => {
     let wearsToSend = 0
-      if (alreadyOwned) {
-        wearsToSend = pastWears
+    if (alreadyOwned) {
+      wearsToSend = pastWears
+    }
+
+    const formData = new FormData()
+    formData.append('name', name)
+    formData.append('category', category)
+    formData.append('price', price)
+    formData.append('purchaseDate', purchaseDate)
+    formData.append('pastWears', wearsToSend)
+    if (photo) {
+      formData.append('photo', photo)
+    }
+
+    try {
+      const response = await axios.post('/api/items/new', formData)
+      if (response.data.error) {
+        setError(response.data.error)
+      } else {
+        navigate('/closet')
       }
-    
-    await axios.post('/api/items/new', {
-      name: name,
-      category: category,
-      price: price,
-      purchaseDate: purchaseDate,
-      imageUrl: imageUrl,
-      pastWears: wearsToSend
-    })
-    navigate('/closet')
+    } catch (err) {
+      setError('could not save item')
+    }
   }
- 
+
   return (
     <div className="pb-8">
       <div className="flex items-center justify-between pr-4">
         <PageHeader title="Add Item" backTo="/closet" />
         <Link to="/closet" className="text-sm text-stone-700">Cancel</Link>
       </div>
- 
+
       <div className="flex flex-col gap-4 px-4">
         <label className="flex h-44 w-full cursor-pointer items-center justify-center overflow-hidden rounded-2xl bg-stone-200 text-sm text-stone-700">
           {imageUrl ? (
@@ -60,14 +74,14 @@ const AddItemPage = () => {
           )}
           <input type="file" accept="image/*" className="hidden" onChange={choosePhoto} />
         </label>
- 
+
         <Input
           label="Item name"
           placeholder="Item name"
           value={name}
           onChange={event => setName(event.target.value)}
         />
- 
+
         <Input
           label="Price"
           type="number"
@@ -76,7 +90,7 @@ const AddItemPage = () => {
           value={price}
           onChange={event => setPrice(event.target.value)}
         />
- 
+
         <div>
           <p className="mb-1.5 text-sm font-medium text-stone-700">Category</p>
           <div className="flex flex-wrap gap-2">
@@ -92,14 +106,14 @@ const AddItemPage = () => {
             ))}
           </div>
         </div>
- 
+
         <Input
           label="Purchase date (optional)"
           type="date"
           value={purchaseDate}
           onChange={event => setPurchaseDate(event.target.value)}
         />
- 
+
         <div className="flex flex-col gap-3 rounded-2xl bg-stone-100 p-4">
           <Toggle
             label="Already own this item?"
@@ -118,7 +132,9 @@ const AddItemPage = () => {
             />
           )}
         </div>
- 
+
+        {error && <p className="text-sm text-red-600">{error}</p>}
+
         <Button fullWidth disabled={name === '' || price === '' || category === ''} onClick={saveItem}>
           Save item
         </Button>
@@ -126,5 +142,5 @@ const AddItemPage = () => {
     </div>
   )
 }
- 
+
 export default AddItemPage
