@@ -1,17 +1,20 @@
 import { apiRequest } from './api'
-import { authHeaders, clearToken } from './authService'
+import { authHeaders, clearToken, saveToken } from './authService'
 
 export async function getProfile() {
   const { user } = await apiRequest('/api/profile', { headers: authHeaders() })
   return user
 }
 
-export function changePassword({ newPassword, confirmPassword }) {
-  return apiRequest('/api/profile/password', {
+// The server logs out other devices and sends a fresh token for this one.
+export async function changePassword({ newPassword, confirmPassword }) {
+  const result = await apiRequest('/api/profile/password', {
     method: 'POST',
     headers: authHeaders(),
     json: { newPassword, confirmPassword },
   })
+  if (result?.token) saveToken(result.token)
+  return result
 }
 
 export function changeEmail({ newEmail, confirmEmail }) {
