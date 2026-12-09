@@ -1,9 +1,14 @@
 const express = require("express")
 const path = require("node:path")
+const multer = require("multer")
 const authRoutes = require("./routes/auth")
 const profileRoutes = require("./routes/profile")
 const { apiNotFound, errorHandler } = require("./middleware/errors")
 const validate = require("./validators")
+const Item = require("./models/Item")
+const Wear = require("./models/Wear")
+const User = require("./models/User")
+const demoUser = require("./data/demoUser")
 const app = express()
 
 app.use(express.json())
@@ -12,6 +17,14 @@ app.use(express.urlencoded({ extended: true }))
 app.use("/static", express.static(path.join(__dirname, "public")))
 app.use("/api/auth", authRoutes)
 app.use("/api/profile", profileRoutes)
+
+const storage = multer.diskStorage({
+  destination: path.join(__dirname, "public", "uploads"),
+  filename: function (req, file, cb) {
+    cb(null, file.fieldname + "-" + Date.now() + path.extname(file.originalname))
+  },
+})
+const upload = multer({ storage: storage })
 
 let categories = ["Tops", "Bottoms", "Shoes", "Outerwear"]
 
@@ -30,8 +43,6 @@ let items = [
   { id: "item-12", name: "Denim jacket", category: "Outerwear", price: 98, purchaseDate: "2025-06-12", imageUrl: "https://picsum.photos/seed/worn-item-12/600/750" },
   { id: "item-13", name: "Rain shell", category: "Outerwear", price: 150, purchaseDate: "2026-09-28", imageUrl: "https://picsum.photos/seed/worn-item-13/600/750" },
 ]
-
-let nextItemNumber = 14
 
 let wears = []
 let nextWearNumber = 1
@@ -109,36 +120,52 @@ app.post("/api/items/:itemId/wears", requireWearItem, validate.logWear, (req, re
   res.status(201).json(newWear)
 })
 
-app.post("/api/items/new", validate.addItem, (req, res) => {
-    let newId = "item-" + nextItemNumber
-    nextItemNumber = nextItemNumber + 1
-  
-    let newItem = {
-      id: newId,
-      name: req.body.name,
-      category: req.body.category,
-      price: Number(req.body.price),
-      purchaseDate: req.body.purchaseDate || null,
-      imageUrl: req.body.imageUrl || "https://picsum.photos/seed/worn-" + newId + "/600/750",
-    }
-  
-    items.push(newItem)
-  
-    if (req.body.pastWears && Number(req.body.pastWears) > 0) {
-      let newWear = {
-        id: "wear-" + nextWearNumber,
-        itemId: newId,
-        type: "estimate",
-        period: "all-time",
-        count: Number(req.body.pastWears),
-        date: new Date().toISOString().slice(0, 10),
-      }
-      nextWearNumber = nextWearNumber + 1
-      wears.push(newWear)
-    }
-  
-    res.json(newItem)
+app.post("/api/items/new", upload.single("photo"), validate.addItem, async (req, res) => {
+  const user = await User.findOne({ email: demoUser.email })
+
+  if (!user) {
+    res.json({ error: "demo user not found, run npm run seed first" })
+    return
+  }
+
+  let imageUrl = req.body.imageUrl
+  if (req.file) {
+    imageUrl = "/static/uploads/" + req.file.filename
+  }
+
+  const newItem = new Item({
+    userId: user._id,
+    name: req.body.name,
+    category: req.body.category,
+    price: req.body.price,
+    purchaseDate: req.body.purchaseDate || null,
+    imageUrl: imageUrl,
   })
+
+  if (!newItem.imageUrl) {
+    newItem.imageUrl = "https://picsum.photos/seed/worn-" + newItem._id + "/600/750"
+  }
+
+  try {
+    await newItem.save()
+  } catch (err) {
+    res.json({ error: "could not save item" })
+    return
+  }
+
+  if (req.body.pastWears && Number(req.body.pastWears) > 0) {
+    const newWear = new Wear({
+      itemId: newItem._id,
+      type: "estimate",
+      period: "all-time",
+      count: req.body.pastWears,
+      date: new Date().toISOString().slice(0, 10),
+    })
+    await newWear.save()
+  }
+
+  res.json(newItem)
+})
 
 app.get("/api/items/:itemId/wears", (req, res) => {
     let itemExists = false
