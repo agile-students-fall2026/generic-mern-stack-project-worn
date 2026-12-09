@@ -1,6 +1,6 @@
 const { expect } = require('chai')
-require('dotenv').config()
 const mongoose = require('mongoose')
+const { connectTestDb } = require('./helpers/db')
 const Item = require('../models/Item')
 const Wear = require('../models/Wear')
 
@@ -13,7 +13,7 @@ describe('Item detail frontend services with Express', () => {
   before(async function () {
     this.timeout(10000)
     services = await import('../../front-end/src/services/closetService.js')
-    await mongoose.connect(process.env.MONGODB_URI)
+    await connectTestDb()
     testItem = await Item.create({ userId: new mongoose.Types.ObjectId(), name: "Test jacket", category: "Outerwear", price: 80 })
   })
 

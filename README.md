@@ -81,6 +81,8 @@ npm test
 
 This runs all the tests in `back-end/test/` and prints a code coverage table at the end.
 
+Tests that need MongoDB use a separate `worn_test` database on the same cluster as `MONGODB_URI`, so they never change the app's data. To use a different database, set `MONGODB_URI_TEST` in `back-end/.env`. The tests refuse to run if that points at the app database.
+
 ### Running the whole app
 
 The front-end gets its data from the back-end, so you need both running at the same time, in two separate terminals:
