@@ -2,6 +2,8 @@
 // Uses MONGODB_URI_TEST if set; otherwise the same cluster as MONGODB_URI
 // with the database name swapped to "worn_test".
 require('dotenv').config({ quiet: true })
+// Tests sign their own tokens, so they work without a real secret in .env.
+process.env.JWT_SECRET ||= 'test-only-jwt-secret'
 const mongoose = require('mongoose')
 const User = require('../../models/User')
 const demoUser = require('../../data/demoUser')
@@ -32,4 +34,20 @@ const ensureDemoUser = () => User.updateOne(
   { upsert: true },
 )
 
-module.exports = { connectTestDb, ensureDemoUser, TEST_DB_NAME }
+// Starts each auth test from a clean slate: only the demo account exists.
+const resetUsers = async () => {
+  await User.deleteMany({})
+  await User.create({ name: demoUser.name, email: demoUser.email, passwordHash: hashPassword(demoUser.password) })
+}
+
+// The user a token belongs to, or null if the token is invalid.
+const userForToken = async token => {
+  const { verifyToken } = require('../../auth/tokens')
+  try {
+    return await User.findById(verifyToken(token).sub)
+  } catch {
+    return null
+  }
+}
+
+module.exports = { connectTestDb, ensureDemoUser, resetUsers, userForToken, TEST_DB_NAME }

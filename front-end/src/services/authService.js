@@ -10,7 +10,7 @@ export function getToken() {
   }
 }
 
-function saveToken(token) {
+export function saveToken(token) {
   try {
     localStorage.setItem(TOKEN_KEY, token)
   } catch {

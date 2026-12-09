@@ -62,7 +62,7 @@ cp .env.example .env
 | `MONGODB_URI` | MongoDB Atlas connection string, including the `worn` database name |
 | `JWT_SECRET` | Secret used to sign login tokens |
 
-The server exits with an error at startup if `MONGODB_URI` is missing.
+The server exits with an error at startup if `MONGODB_URI` or `JWT_SECRET` is missing. Generate a secret with `openssl rand -hex 32`; everyone on the team should use the same value.
 
 ```bash
 cd back-end

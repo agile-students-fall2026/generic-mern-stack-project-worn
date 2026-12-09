@@ -1,17 +1,28 @@
 const { expect } = require('chai')
 const request = require('supertest')
 const app = require('../app')
-const users = require('../data/users')
+const mongoose = require('mongoose')
+const { connectTestDb, resetUsers } = require('./helpers/db')
 
 function logIn(password = 'password123') {
   return request(app).post('/api/auth/login').send({ email: 'demo@worn.app', password })
 }
 
 describe('POST /api/profile/password', () => {
+  before(async function () {
+    this.timeout(10000)
+    await connectTestDb()
+  })
+
+  after(async function () {
+    this.timeout(10000)
+    await mongoose.disconnect()
+  })
+
   let token
 
   beforeEach(async () => {
-    users.resetUsers()
+    await resetUsers()
     token = (await logIn()).body.token
   })
 
@@ -33,12 +44,14 @@ describe('POST /api/profile/password', () => {
     await logIn('brandnewpass').expect(200)
   })
 
-  it('keeps the current session logged in', async () => {
-    await changePassword({ newPassword: 'brandnewpass', confirmPassword: 'brandnewpass' })
+  it('returns a new token that keeps the current session logged in', async () => {
+    const response = await changePassword({ newPassword: 'brandnewpass', confirmPassword: 'brandnewpass' })
+      .expect(200)
 
+    expect(response.body.token).to.be.a('string').that.is.not.equal(token)
     await request(app)
       .get('/api/profile')
-      .set('Authorization', `Bearer ${token}`)
+      .set('Authorization', `Bearer ${response.body.token}`)
       .expect(200)
   })
 

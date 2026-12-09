@@ -1,10 +1,21 @@
 const { expect } = require('chai')
 const request = require('supertest')
 const app = require('../app')
-const users = require('../data/users')
+const mongoose = require('mongoose')
+const { connectTestDb, resetUsers, userForToken } = require('./helpers/db')
 
 describe('POST /api/auth/login', () => {
-  beforeEach(() => users.resetUsers())
+  before(async function () {
+    this.timeout(10000)
+    await connectTestDb()
+  })
+
+  after(async function () {
+    this.timeout(10000)
+    await mongoose.disconnect()
+  })
+
+  beforeEach(() => resetUsers())
 
   it('logs in the demo account and returns the user with a token', async () => {
     const response = await request(app)
@@ -14,7 +25,7 @@ describe('POST /api/auth/login', () => {
 
     expect(response.body.user).to.include({ email: 'demo@worn.app', name: 'Demo User' })
     expect(response.body.user).to.not.have.property('passwordHash')
-    expect(users.userForToken(response.body.token).email).to.equal('demo@worn.app')
+    expect((await userForToken(response.body.token)).email).to.equal('demo@worn.app')
   })
 
   it('ignores case and spaces in the email', async () => {
