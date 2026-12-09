@@ -2,9 +2,11 @@ require("dotenv").config()
 const mongoose = require("mongoose")
 const server = require("./app")
 
-if (!process.env.MONGODB_URI) {
-  console.error("MONGODB_URI is not set. Copy back-end/.env.example to back-end/.env and fill it in.")
-  process.exit(1)
+for (const name of ["MONGODB_URI", "JWT_SECRET"]) {
+  if (!process.env[name]) {
+    console.error(`${name} is not set. Copy back-end/.env.example to back-end/.env and fill it in.`)
+    process.exit(1)
+  }
 }
 
 const port = 3000

@@ -1,10 +1,21 @@
 const { expect } = require('chai')
 const request = require('supertest')
 const app = require('../app')
-const users = require('../data/users')
+const mongoose = require('mongoose')
+const { connectTestDb, resetUsers, userForToken } = require('./helpers/db')
 
 describe('POST /api/auth/signup', () => {
-  beforeEach(() => users.resetUsers())
+  before(async function () {
+    this.timeout(10000)
+    await connectTestDb()
+  })
+
+  after(async function () {
+    this.timeout(10000)
+    await mongoose.disconnect()
+  })
+
+  beforeEach(() => resetUsers())
 
   it('creates an account and returns the user with a token', async () => {
     const response = await request(app)
@@ -22,7 +33,7 @@ describe('POST /api/auth/signup', () => {
       .post('/api/auth/signup')
       .send({ email: 'fresh@example.com', password: 'longenough' })
 
-    expect(users.userForToken(response.body.token).email).to.equal('fresh@example.com')
+    expect((await userForToken(response.body.token)).email).to.equal('fresh@example.com')
   })
 
   it('rejects an invalid email', async () => {

@@ -1,7 +1,8 @@
 const chai = require("chai")
 const chaiHttp = require("chai-http")
 const server = require("../app")
-const users = require("../data/users")
+const mongoose = require("mongoose")
+const { connectTestDb, resetUsers } = require("./helpers/db")
 
 chai.use(chaiHttp)
 chai.should()
@@ -9,9 +10,17 @@ chai.should()
 const SUCCESS_MESSAGE = "If an account exists for that email, a reset link has been sent."
 
 describe("POST request to /api/auth/forgot-password route", () => {
-  beforeEach(() => {
-    users.resetUsers()
+  before(async function () {
+    this.timeout(10000)
+    await connectTestDb()
   })
+
+  after(async function () {
+    this.timeout(10000)
+    await mongoose.disconnect()
+  })
+
+  beforeEach(() => resetUsers())
 
   it("it should respond with a success message when the email has an account", done => {
     chai

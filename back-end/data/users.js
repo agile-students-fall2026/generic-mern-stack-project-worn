@@ -1,11 +1,7 @@
 const crypto = require('node:crypto')
-const demoUser = require('./demoUser')
+const User = require('../models/User')
 
 const { MIN_PASSWORD_LENGTH, isValidEmail, isValidPassword } = require('../validators')
-
-let users = []
-let sessions = new Map()
-let nextUserNumber = 1
 
 function normalizeEmail(email) {
   return typeof email === 'string' ? email.trim().toLowerCase() : ''
@@ -26,87 +22,59 @@ function publicUser(user) {
   return { id: user.id, name: user.name, email: user.email, createdAt: user.createdAt }
 }
 
+// Includes the password hash, which is hidden by default, for login checks.
 function findUserByEmail(email) {
-  const wanted = normalizeEmail(email)
-  return users.find((user) => user.email === wanted) ?? null
+  return User.findOne({ email: normalizeEmail(email) }).select('+passwordHash +tokenVersion')
 }
 
-function findUserById(id) {
-  return users.find((user) => user.id === id) ?? null
+async function findUserById(id) {
+  if (!User.base.isValidObjectId(id)) return null
+  return User.findById(id).select('+tokenVersion')
 }
 
 function createUser({ email, password, name }) {
   const cleanEmail = normalizeEmail(email)
-  const user = {
-    id: `user-${nextUserNumber++}`,
+  return User.create({
     name: typeof name === 'string' && name.trim() ? name.trim() : cleanEmail.split('@')[0],
     email: cleanEmail,
     passwordHash: hashPassword(password),
-    createdAt: new Date().toISOString(),
-  }
-  users.push(user)
-  return user
+  })
 }
 
-function createSession(userId) {
-  const token = crypto.randomBytes(24).toString('hex')
-  sessions.set(token, userId)
-  return token
+// Makes every token issued so far invalid. Returns the user with the new version.
+function endAllSessions(userId) {
+  return User.findByIdAndUpdate(userId, { $inc: { tokenVersion: 1 } }, { new: true }).select('+tokenVersion')
 }
 
-function userForToken(token) {
-  const userId = sessions.get(token)
-  return userId ? findUserById(userId) : null
-}
-
-function endSession(token) {
-  sessions.delete(token)
-}
-
-function updatePassword(userId, newPassword, keepToken) {
-  const user = findUserById(userId)
-  user.passwordHash = hashPassword(newPassword)
-  for (const [token, sessionUserId] of sessions) {
-    if (sessionUserId === userId && token !== keepToken) sessions.delete(token)
-  }
+function updatePassword(userId, newPassword) {
+  return User.findByIdAndUpdate(
+    userId,
+    { passwordHash: hashPassword(newPassword), $inc: { tokenVersion: 1 } },
+    { new: true },
+  ).select('+tokenVersion')
 }
 
 function updateEmail(userId, newEmail) {
-  const user = findUserById(userId)
-  user.email = normalizeEmail(newEmail)
-  return user
+  return User.findByIdAndUpdate(userId, { email: normalizeEmail(newEmail) }, { new: true, runValidators: true })
 }
 
 function deleteUser(userId) {
-  users = users.filter((user) => user.id !== userId)
-  for (const [token, sessionUserId] of sessions) {
-    if (sessionUserId === userId) sessions.delete(token)
-  }
+  return User.findByIdAndDelete(userId)
 }
-
-function resetUsers() {
-  users = []
-  sessions = new Map()
-  nextUserNumber = 1
-  createUser(demoUser)
-}
-
-resetUsers()
 
 module.exports = {
   MIN_PASSWORD_LENGTH,
   isValidEmail,
   isValidPassword,
+  normalizeEmail,
   passwordMatches,
   hashPassword,
   publicUser,
   findUserByEmail,
+  findUserById,
   createUser,
-  createSession,
-  userForToken,
-  endSession,
-  deleteUser,
+  endAllSessions,
   updatePassword,
   updateEmail,
-  resetUsers,
+  deleteUser,
 }
