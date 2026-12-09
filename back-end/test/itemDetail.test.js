@@ -1,7 +1,7 @@
-require("dotenv").config()
 const chai = require("chai")
 const chaiHttp = require("chai-http")
 const mongoose = require("mongoose")
+const { connectTestDb } = require("./helpers/db")
 const server = require("../app")
 const Item = require("../models/Item")
 const Wear = require("../models/Wear")
@@ -15,7 +15,7 @@ describe("Item detail routes", () => {
 
   before(async function () {
     this.timeout(10000)
-    await mongoose.connect(process.env.MONGODB_URI)
+    await connectTestDb()
     testItem = await Item.create({ userId: new mongoose.Types.ObjectId(), name: "Test shirt", category: "Tops", price: 40 })
     otherItem = await Item.create({ userId: new mongoose.Types.ObjectId(), name: "Test pants", category: "Bottoms", price: 60 })
   })

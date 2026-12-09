@@ -1,7 +1,7 @@
-require("dotenv").config()
 const chai = require("chai")
 const chaiHttp = require("chai-http")
 const mongoose = require("mongoose")
+const { connectTestDb, ensureDemoUser } = require("./helpers/db")
 const server = require("../app")
 const Item = require("../models/Item")
 const Wear = require("../models/Wear")
@@ -14,7 +14,8 @@ describe("POST request to /api/items/new route", () => {
 
   before(async function () {
     this.timeout(10000)
-    await mongoose.connect(process.env.MONGODB_URI)
+    await connectTestDb()
+    await ensureDemoUser()
   })
 
   after(async function () {
