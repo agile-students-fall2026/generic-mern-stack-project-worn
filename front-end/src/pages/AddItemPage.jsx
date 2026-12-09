@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Button, Input, PageHeader, Toggle } from '../components'
-import axios from 'axios'
+import { getCategories, createItem } from '../services/closetService'
 
 const AddItemPage = () => {
   const navigate = useNavigate()
@@ -17,9 +17,7 @@ const AddItemPage = () => {
   const [error, setError] = useState('')
 
   useEffect(() => {
-    axios.get('/api/categories').then(response => {
-      setCategories(response.data)
-    })
+    getCategories().then(setCategories).catch(err => setError(err.message))
   }, [])
 
   const choosePhoto = event => {
@@ -47,14 +45,10 @@ const AddItemPage = () => {
     }
 
     try {
-      const response = await axios.post('/api/items/new', formData)
-      if (response.data.error) {
-        setError(response.data.error)
-      } else {
-        navigate('/closet')
-      }
+      await createItem(formData)
+      navigate('/closet')
     } catch (err) {
-      setError('could not save item')
+      setError(err.message)
     }
   }
 
@@ -133,7 +127,7 @@ const AddItemPage = () => {
           )}
         </div>
 
-        {error && <p className="text-sm text-red-600">{error}</p>}
+        {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
 
         <Button fullWidth disabled={name === '' || price === '' || category === ''} onClick={saveItem}>
           Save item

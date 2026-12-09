@@ -1,10 +1,9 @@
 const { expect } = require('chai')
-require('dotenv').config()
-const mongoose = require('mongoose')
+const { describeOnAtlas, useAtlasAccount } = require('./support/atlas')
 const Item = require('../models/Item')
-const Wear = require('../models/Wear')
 
-describe('Item detail frontend services with Express', () => {
+describeOnAtlas('Item detail frontend services with Express', () => {
+  const account = useAtlasAccount()
   let server
   let services
   let originalFetch
@@ -13,15 +12,7 @@ describe('Item detail frontend services with Express', () => {
   before(async function () {
     this.timeout(10000)
     services = await import('../../front-end/src/services/closetService.js')
-    await mongoose.connect(process.env.MONGODB_URI)
-    testItem = await Item.create({ userId: new mongoose.Types.ObjectId(), name: "Test jacket", category: "Outerwear", price: 80 })
-  })
-
-  after(async function () {
-    this.timeout(10000)
-    await Wear.deleteMany({ itemId: testItem._id })
-    await Item.deleteMany({ _id: testItem._id })
-    await mongoose.disconnect()
+    testItem = await Item.create({ userId: account.id, name: "Test jacket", category: "Outerwear", price: 80 })
   })
 
   beforeEach(async () => {
@@ -34,7 +25,11 @@ describe('Item detail frontend services with Express', () => {
     })
     originalFetch = globalThis.fetch
     const base = `http://127.0.0.1:${server.address().port}`
-    globalThis.fetch = (url, options) => originalFetch(new URL(url, base), options)
+    globalThis.fetch = (url, options = {}) => {
+      const headers = new Headers(options.headers)
+      headers.set('Authorization', account.authorization)
+      return originalFetch(new URL(url, base), { ...options, headers })
+    }
   })
 
   afterEach(async () => {

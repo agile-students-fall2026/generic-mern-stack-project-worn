@@ -1,7 +1,7 @@
 const chai = require("chai")
 const chaiHttp = require("chai-http")
-const server = require("../app")
-const users = require("../data/users")
+const server = require('./support/app').testApp()
+const users = require("./support/users")
 
 chai.use(chaiHttp)
 chai.should()

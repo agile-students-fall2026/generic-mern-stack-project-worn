@@ -4,7 +4,7 @@ const User = require('../models/User')
 const Item = require('../models/Item')
 const Wear = require('../models/Wear')
 const demoUser = require('../data/demoUser')
-const { hashPassword } = require('../data/users')
+const { hashPassword } = require('../data/accountFields')
 const { items } = require('../data/items')
 const { wears } = require('../data/wears')
 

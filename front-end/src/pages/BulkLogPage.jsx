@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import axios from 'axios'
+import { getItem, getWears, addWearEstimate } from '../services/closetService'
 import { Button, Input, PageHeader } from '../components'
 import { costPerWear, formatMoney, withWearStats } from '../utils/itemStats'
 
@@ -20,14 +20,9 @@ function BulkLogForm({ itemId }) {
 
   useEffect(() => {
     let cancelled = false
-    Promise.all([axios.get('/api/items/' + itemId), axios.get('/api/items/' + itemId + '/wears')])
-      .then(([itemResponse, wearsResponse]) => {
-        if (cancelled) return
-          if (itemResponse.data.error) {
-            setError('This item could not be loaded. Return to your closet and try again.')
-          } else {
-            setItem(withWearStats([itemResponse.data], wearsResponse.data)[0])
-          }
+    Promise.all([getItem(itemId), getWears(itemId)])
+      .then(([item, wears]) => {
+        if (!cancelled) setItem(withWearStats([item], wears)[0])
       })
       .catch(() => {
         if (!cancelled) setError('This item could not be loaded. Return to your closet and try again.')
@@ -49,14 +44,7 @@ function BulkLogForm({ itemId }) {
     setSaving(true)
     setSaveError('')
     try {
-      const response = await axios.post('/api/items/' + itemId + '/bulk-log', { count: count })
-      // the back-end sends back an error if the count is not ok
-      if (response.data.error) {
-        setSaveError('Could not save your estimate. Please try again.')
-        savingRef.current = false
-        setSaving(false)
-        return
-      }
+      await addWearEstimate(itemId, { count })
       navigate(`/closet/${itemId}`, { replace: true })
     } catch {
       setSaveError('Could not save your estimate. Please try again.')

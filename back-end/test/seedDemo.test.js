@@ -7,7 +7,7 @@ const Wear = require('../models/Wear')
 const { items } = require('../data/items')
 const { wears } = require('../data/wears')
 const demoUser = require('../data/demoUser')
-const { passwordMatches } = require('../data/users')
+const { passwordMatches } = require('../data/accountFields')
 const { buildDemo, saveDemo } = require('../scripts/seed-demo')
 
 describe('demo database seed', () => {

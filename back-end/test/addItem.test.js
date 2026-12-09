@@ -1,7 +1,6 @@
-require("dotenv").config()
+const { describeOnAtlas, useAtlasAccount } = require('./support/atlas')
 const chai = require("chai")
 const chaiHttp = require("chai-http")
-const mongoose = require("mongoose")
 const server = require("../app")
 const Item = require("../models/Item")
 const Wear = require("../models/Wear")
@@ -9,25 +8,13 @@ const Wear = require("../models/Wear")
 chai.use(chaiHttp)
 chai.should()
 
-describe("POST request to /api/items/new route", () => {
-  let madeIds = []
-
-  before(async function () {
-    this.timeout(10000)
-    await mongoose.connect(process.env.MONGODB_URI)
-  })
-
-  after(async function () {
-    this.timeout(10000)
-    await Wear.deleteMany({ itemId: madeIds })
-    await Item.deleteMany({ _id: madeIds })
-    await mongoose.disconnect()
-  })
+describeOnAtlas("POST request to /api/items/new route", () => {
+  const account = useAtlasAccount()
 
   it("it should respond with the new item when everything is filled in", done => {
     chai
       .request(server)
-      .post("/api/items/new")
+      .post("/api/items/new").set("Authorization", account.authorization)
       .send({
         name: "Green hoodie",
         category: "Tops",
@@ -37,7 +24,6 @@ describe("POST request to /api/items/new route", () => {
         pastWears: 0
       })
       .end((err, res) => {
-        madeIds.push(res.body.id)
         res.should.have.status(200)
         res.body.should.be.a("object")
         res.body.should.have.property("id")
@@ -51,10 +37,9 @@ describe("POST request to /api/items/new route", () => {
   it("it should give the item a default photo and no date when those are left empty", done => {
     chai
       .request(server)
-      .post("/api/items/new")
+      .post("/api/items/new").set("Authorization", account.authorization)
       .send({ name: "Black boots", category: "Shoes", price: "90", purchaseDate: "", imageUrl: null })
       .end((err, res) => {
-        madeIds.push(res.body.id)
         res.should.have.status(200)
         res.body.should.have.property("purchaseDate", null)
         res.body.should.have.property("imageUrl")
@@ -66,10 +51,9 @@ describe("POST request to /api/items/new route", () => {
   it("it should save the past wears in the database", async () => {
     const res = await chai
       .request(server)
-      .post("/api/items/new")
+      .post("/api/items/new").set("Authorization", account.authorization)
       .send({ name: "Old jeans", category: "Bottoms", price: "60", pastWears: "25" })
 
-    madeIds.push(res.body.id)
     res.should.have.status(200)
     res.body.should.have.property("name", "Old jeans")
 
@@ -81,10 +65,8 @@ describe("POST request to /api/items/new route", () => {
   it("it should save the new item in the database", async () => {
     const res = await chai
       .request(server)
-      .post("/api/items/new")
+      .post("/api/items/new").set("Authorization", account.authorization)
       .send({ name: "Red scarf", category: "Outerwear", price: "20" })
-
-    madeIds.push(res.body.id)
 
     const savedItem = await Item.findById(res.body.id)
     savedItem.name.should.equal("Red scarf")
@@ -94,7 +76,7 @@ describe("POST request to /api/items/new route", () => {
   it("it should respond with an error when the category is not a real one", done => {
     chai
       .request(server)
-      .post("/api/items/new")
+      .post("/api/items/new").set("Authorization", account.authorization)
       .send({ name: "Blue cap", category: "Hats", price: "15" })
       .end((err, res) => {
         res.should.have.status(200)
@@ -106,7 +88,7 @@ describe("POST request to /api/items/new route", () => {
   it("it should respond with an error when the name is missing", done => {
     chai
       .request(server)
-      .post("/api/items/new")
+      .post("/api/items/new").set("Authorization", account.authorization)
       .send({ category: "Tops", price: "10" })
       .end((err, res) => {
         res.should.have.status(200)
@@ -118,7 +100,7 @@ describe("POST request to /api/items/new route", () => {
   it("it should respond with an error when the price is missing", done => {
     chai
       .request(server)
-      .post("/api/items/new")
+      .post("/api/items/new").set("Authorization", account.authorization)
       .send({ name: "Blue cap", category: "Tops" })
       .end((err, res) => {
         res.should.have.status(200)
@@ -130,7 +112,7 @@ describe("POST request to /api/items/new route", () => {
   it("it should respond with an error when the category is missing", done => {
     chai
       .request(server)
-      .post("/api/items/new")
+      .post("/api/items/new").set("Authorization", account.authorization)
       .send({ name: "Blue cap", price: "15" })
       .end((err, res) => {
         res.should.have.status(200)

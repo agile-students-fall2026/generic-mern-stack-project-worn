@@ -1,5 +1,5 @@
 import { expect } from 'chai'
-import { itemStore, wearStore, getCategories } from '../data/store.js'
+import { itemStore, wearStore, getCategories } from './support/memoryStore.js'
 
 describe('mock data store', () => {
   beforeEach(() => {

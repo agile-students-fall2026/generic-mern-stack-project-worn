@@ -9,3 +9,10 @@ demo fixtures offline. To write them, set MONGODB_URI in back-end/.env to the
 Atlas URI including the intended demo database name, then run npm run seed.
 The script inserts the demo account, its closet items and wear history in a
 transaction. Rerunning fills in missing fixtures and preserves existing records.
+
+Run the API from back-end with npm start after setting MONGODB_URI in .env.
+The server connects before accepting requests. Use an Atlas database that
+supports transactions for item, wear, and account changes. To run the live
+persistence check, set TEST_MONGODB_URI to a separate test database, then run
+node --env-file=.env ./node_modules/mocha/bin/mocha.js --no-config test/mongoPersistence.test.js
+from back-end. The test creates two temporary users and cleans up their data.

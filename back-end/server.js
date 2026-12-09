@@ -1,26 +1,20 @@
-require("dotenv").config()
-const mongoose = require("mongoose")
-const server = require("./app")
+const path = require('node:path')
+const mongoose = require('mongoose')
+const app = require('./app')
 
-const port = 3000
+async function start() {
+  require('dotenv').config({ path: path.join(__dirname, '.env'), quiet: true })
+  if (!process.env.MONGODB_URI) throw new Error('Set MONGODB_URI in back-end/.env.')
+  await mongoose.connect(process.env.MONGODB_URI)
+  await Promise.all(mongoose.modelNames().map(name => mongoose.model(name).init()))
+  const server = app.listen(process.env.PORT || 3000, () => console.log('Worn API listening on', server.address().port))
+  const close = () => server.close(() => mongoose.disconnect())
+  process.once('SIGINT', close)
+  process.once('SIGTERM', close)
+}
 
-mongoose.connect(process.env.MONGODB_URI)
-  .then(() => {
-    console.log("Connected to MongoDB")
-  })
-  .catch(err => {
-    console.log("Could not connect to MongoDB")
-    console.log(err)
-  })
-
-const listener = server.listen(port, function () {
-  console.log(`Server running on port: ${port}`)
+start().catch(async error => {
+  console.error('Could not start Worn API:', error.message.replace(/mongodb(?:\+srv)?:\/\/\S+/gi, '[database URI]'))
+  await mongoose.disconnect()
+  process.exitCode = 1
 })
-
-const close = () => {
-  listener.close()
-}
-
-module.exports = {
-  close: close,
-}
