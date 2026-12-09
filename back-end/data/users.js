@@ -1,112 +1,61 @@
 const crypto = require('node:crypto')
-const demoUser = require('./demoUser')
+const mongoose = require('mongoose')
+const User = require('../models/User')
+const Item = require('../models/Item')
+const Wear = require('../models/Wear')
+const { normalizeEmail, hashPassword } = require('./accountFields')
 
-const { MIN_PASSWORD_LENGTH, isValidEmail, isValidPassword } = require('../validators')
-
-let users = []
-let sessions = new Map()
-let nextUserNumber = 1
-
-function normalizeEmail(email) {
-  return typeof email === 'string' ? email.trim().toLowerCase() : ''
-}
-
-function hashPassword(password, salt = crypto.randomBytes(16).toString('hex')) {
-  const hash = crypto.scryptSync(password, salt, 64).toString('hex')
-  return `${salt}:${hash}`
-}
-
-function passwordMatches(password, stored) {
-  const [salt, hash] = stored.split(':')
-  const attempt = Buffer.from(hashPassword(password, salt).split(':')[1], 'hex')
-  return crypto.timingSafeEqual(attempt, Buffer.from(hash, 'hex'))
-}
-
-function publicUser(user) {
-  return { id: user.id, name: user.name, email: user.email, createdAt: user.createdAt }
+function digest(token) {
+  return crypto.createHash('sha256').update(token).digest('hex')
 }
 
 function findUserByEmail(email) {
-  const wanted = normalizeEmail(email)
-  return users.find((user) => user.email === wanted) ?? null
+  return User.findOne({ email: normalizeEmail(email) }).select('+passwordHash')
 }
 
-function findUserById(id) {
-  return users.find((user) => user.id === id) ?? null
-}
-
-function createUser({ email, password, name }) {
-  const cleanEmail = normalizeEmail(email)
-  const user = {
-    id: `user-${nextUserNumber++}`,
-    name: typeof name === 'string' && name.trim() ? name.trim() : cleanEmail.split('@')[0],
-    email: cleanEmail,
-    passwordHash: hashPassword(password),
-    createdAt: new Date().toISOString(),
-  }
-  users.push(user)
-  return user
-}
-
-function createSession(userId) {
+async function register({ email, password }) {
+  const normalized = normalizeEmail(email)
   const token = crypto.randomBytes(24).toString('hex')
-  sessions.set(token, userId)
-  return token
+  const user = await User.create({
+    email: normalized, name: normalized.split('@')[0], passwordHash: hashPassword(password),
+    sessionDigests: [digest(token)],
+  })
+  return { user, token }
+}
+
+async function createSession(userId, passwordHash) {
+  const token = crypto.randomBytes(24).toString('hex')
+  const result = await User.updateOne({ _id: userId, passwordHash }, { $addToSet: { sessionDigests: digest(token) } })
+  return result.matchedCount ? token : null
 }
 
 function userForToken(token) {
-  const userId = sessions.get(token)
-  return userId ? findUserById(userId) : null
+  return User.findOne({ sessionDigests: digest(token) })
 }
 
 function endSession(token) {
-  sessions.delete(token)
+  const sessionDigest = digest(token)
+  return User.updateOne({ sessionDigests: sessionDigest }, { $pull: { sessionDigests: sessionDigest } })
 }
 
-function updatePassword(userId, newPassword, keepToken) {
-  const user = findUserById(userId)
-  user.passwordHash = hashPassword(newPassword)
-  for (const [token, sessionUserId] of sessions) {
-    if (sessionUserId === userId && token !== keepToken) sessions.delete(token)
-  }
+function updatePassword(userId, password, token) {
+  const sessionDigest = digest(token)
+  return User.updateOne({ _id: userId, sessionDigests: sessionDigest }, {
+    $set: { passwordHash: hashPassword(password), sessionDigests: [sessionDigest] },
+  }).orFail()
 }
 
-function updateEmail(userId, newEmail) {
-  const user = findUserById(userId)
-  user.email = normalizeEmail(newEmail)
-  return user
+function updateEmail(userId, email) {
+  return User.findByIdAndUpdate(userId, { email: normalizeEmail(email) }, { new: true, runValidators: true }).orFail()
 }
 
 function deleteUser(userId) {
-  users = users.filter((user) => user.id !== userId)
-  for (const [token, sessionUserId] of sessions) {
-    if (sessionUserId === userId) sessions.delete(token)
-  }
+  return mongoose.connection.transaction(async session => {
+    await User.deleteOne({ _id: userId }, { session })
+    const itemIds = await Item.distinct('_id', { userId }).session(session)
+    await Wear.deleteMany({ itemId: { $in: itemIds } }, { session })
+    await Item.deleteMany({ userId }, { session })
+  })
 }
 
-function resetUsers() {
-  users = []
-  sessions = new Map()
-  nextUserNumber = 1
-  createUser(demoUser)
-}
-
-resetUsers()
-
-module.exports = {
-  MIN_PASSWORD_LENGTH,
-  isValidEmail,
-  isValidPassword,
-  passwordMatches,
-  hashPassword,
-  publicUser,
-  findUserByEmail,
-  createUser,
-  createSession,
-  userForToken,
-  endSession,
-  deleteUser,
-  updatePassword,
-  updateEmail,
-  resetUsers,
-}
+module.exports = { findUserByEmail, register, createSession, userForToken, endSession, updatePassword, updateEmail, deleteUser }

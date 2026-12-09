@@ -5,12 +5,12 @@ require('dotenv').config({ quiet: true })
 const mongoose = require('mongoose')
 const User = require('../../models/User')
 const demoUser = require('../../data/demoUser')
-const { hashPassword } = require('../../data/users')
+const { hashPassword } = require('../../data/accountFields')
 
 const TEST_DB_NAME = 'worn_test'
 
 const connectTestDb = async () => {
-  const testUri = process.env.MONGODB_URI_TEST
+  const testUri = process.env.MONGODB_URI_TEST || process.env.TEST_MONGODB_URI
   const uri = testUri || process.env.MONGODB_URI
   if (!uri) {
     throw new Error('Set MONGODB_URI (or MONGODB_URI_TEST) in back-end/.env to run the database tests.')

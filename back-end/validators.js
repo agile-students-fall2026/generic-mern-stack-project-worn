@@ -80,6 +80,7 @@ const addItem = [
 ]
 const editItem = [...itemFields, itemError]
 const bulkLog = [
+  body('period', 'invalid estimate period').optional().custom(isValidWearPeriod),
   body('count', 'estimated wears must be a positive whole number').custom(isPositiveInteger),
   itemError,
 ]

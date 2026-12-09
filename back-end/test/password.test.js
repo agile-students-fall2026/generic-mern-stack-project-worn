@@ -1,7 +1,7 @@
 const { expect } = require('chai')
 const request = require('supertest')
-const app = require('../app')
-const users = require('../data/users')
+const app = require('./support/app').testApp()
+const users = require('./support/users')
 
 function logIn(password = 'password123') {
   return request(app).post('/api/auth/login').send({ email: 'demo@worn.app', password })

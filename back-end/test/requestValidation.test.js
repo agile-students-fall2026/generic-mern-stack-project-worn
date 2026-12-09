@@ -1,6 +1,6 @@
 const request = require('supertest')
 const { expect } = require('chai')
-const app = require('../app')
+const app = require('./support/app').signedInApp()
 
 describe('request validation', () => {
   it('returns the first signup error without echoing credentials', async () => {

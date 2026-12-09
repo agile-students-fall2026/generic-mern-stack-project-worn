@@ -1,7 +1,7 @@
 const { expect } = require('chai')
 const request = require('supertest')
-const app = require('../app')
-const users = require('../data/users')
+const app = require('./support/app').testApp()
+const users = require('./support/users')
 
 describe('POST /api/auth/signup', () => {
   beforeEach(() => users.resetUsers())

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Button, Input, PageHeader, Sheet } from '../components'
-import axios from 'axios'
+import { getCategories, getItem, updateItem, deleteItem } from '../services/closetService'
 
 
 
@@ -12,6 +12,7 @@ const EditItemPage = () => {
   const { itemId } = useParams()
 
   const [categories, setCategories] = useState([])
+  const [error, setError] = useState('')
   const [name, setName] = useState('')
 
   const [price, setPrice] = useState('')
@@ -25,12 +26,9 @@ const EditItemPage = () => {
 
   useEffect(() => {
 
-    axios.get('/api/categories').then(response => {
-      setCategories(response.data)
-    })
+    getCategories().then(setCategories).catch(err => setError(err.message))
     
-    axios.get('/api/items/' + itemId).then(response => {
-      const item = response.data
+    getItem(itemId).then(item => {
 
       setName(item.name)
       setPrice(item.price)
@@ -39,8 +37,7 @@ const EditItemPage = () => {
 
       setPurchaseDate(item.purchaseDate || '')
       setImageUrl(item.imageUrl)
-
-    })
+    }).catch(err => setError(err.message))
 
   }, [itemId])
 
@@ -55,21 +52,23 @@ const EditItemPage = () => {
 
   const saveItem = async () => {
 
-    await axios.post('/api/items/' + itemId + '/edit', {
-      name: name,
-      category: category,
-      price: price,
-      purchaseDate: purchaseDate,
-      imageUrl: imageUrl
-    })
-    navigate(`/closet/${itemId}`)
-
+    try {
+      await updateItem(itemId, { name, category, price, purchaseDate, imageUrl })
+      navigate(`/closet/${itemId}`)
+    } catch (err) {
+      setError(err.message)
+    }
   }
 
   const removeItem = async () => {
 
-    await axios.post('/api/items/' + itemId + '/delete')
-    navigate('/closet')
+    try {
+      await deleteItem(itemId)
+      navigate('/closet')
+    } catch (err) {
+      setShowDeleteSheet(false)
+      setError(err.message)
+    }
 
   }
 
@@ -85,6 +84,7 @@ const EditItemPage = () => {
       </div>
 
       <div className="flex flex-col gap-4 px-4">
+        {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
 
         <label className="flex h-44 w-full cursor-pointer items-center justify-center overflow-hidden rounded-2xl bg-stone-200 text-sm text-stone-700">
           {imageUrl ? (

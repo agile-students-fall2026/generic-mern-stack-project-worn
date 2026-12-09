@@ -1,63 +1,67 @@
-// In-memory store for the mock data. Changes last until the server restarts.
-import { categories } from './categories.js'
-import { items } from './items.js'
-import { wears } from './wears.js'
+const mongoose = require('mongoose')
+const User = require('../models/User')
+const Item = require('../models/Item')
+const Wear = require('../models/Wear')
 
-function createCollection(seedRecords, idPrefix) {
-  let records = []
-  let nextNumber = 1
+function itemFilter(userId, id) {
+  return { userId, _id: mongoose.isObjectIdOrHexString(id) ? id : null }
+}
 
-  function reset() {
-    records = structuredClone(seedRecords)
-    nextNumber = records.length + 1
-  }
+function getItems(userId) {
+  return Item.find({ userId })
+}
 
-  function newId() {
-    let id = `${idPrefix}-${nextNumber}`
-    while (records.some((record) => record.id === id)) {
-      nextNumber += 1
-      id = `${idPrefix}-${nextNumber}`
+function getItem(userId, itemId) {
+  return Item.findOne(itemFilter(userId, itemId))
+}
+
+async function getWears(userId, itemId) {
+  const filter = itemId === undefined ? { userId } : itemFilter(userId, itemId)
+  const ids = await Item.distinct('_id', filter)
+  return Wear.find({ itemId: { $in: ids } }).sort({ date: -1, _id: -1 })
+}
+
+function createItem(userId, fields, pastWears) {
+  return mongoose.connection.transaction(async session => {
+    // Serialize item creation with account deletion.
+    await User.updateOne({ _id: userId }, { $inc: { __v: 1 } }, { session }).orFail()
+    const item = new Item({ ...fields, userId })
+    item.imageUrl ||= 'https://picsum.photos/seed/worn-' + item.id + '/600/750'
+    await item.save({ session })
+    if (pastWears > 0) {
+      await new Wear({
+        itemId: item._id, type: 'estimate', count: pastWears, date: new Date().toISOString().slice(0, 10),
+      }).save({ session })
     }
-    nextNumber += 1
-    return id
-  }
-
-  function getAll() {
-    return structuredClone(records)
-  }
-
-  function getById(id) {
-    const record = records.find((r) => r.id === id)
-    return record ? structuredClone(record) : null
-  }
-
-  function add(fields) {
-    const record = { ...structuredClone(fields), id: newId() }
-    records.push(record)
-    return structuredClone(record)
-  }
-
-  function update(id, changes) {
-    const index = records.findIndex((r) => r.id === id)
-    if (index === -1) return null
-    records[index] = { ...records[index], ...structuredClone(changes), id }
-    return structuredClone(records[index])
-  }
-
-  function remove(id) {
-    const index = records.findIndex((r) => r.id === id)
-    if (index === -1) return null
-    const [removed] = records.splice(index, 1)
-    return removed
-  }
-
-  reset()
-  return { getAll, getById, add, update, remove, reset }
+    return item
+  })
 }
 
-export const itemStore = createCollection(items, 'item')
-export const wearStore = createCollection(wears, 'wear')
-
-export function getCategories() {
-  return [...categories]
+function editItem(userId, itemId, fields) {
+  return Item.findOneAndUpdate(itemFilter(userId, itemId), { $set: fields }, { new: true, runValidators: true })
 }
+
+function deleteItem(userId, itemId) {
+  return mongoose.connection.transaction(async session => {
+    const item = await Item.findOneAndDelete(itemFilter(userId, itemId), { session })
+    if (item) await Wear.deleteMany({ itemId: item._id }, { session })
+    return item
+  })
+}
+
+function addWear(userId, itemId, fields) {
+  return mongoose.connection.transaction(async session => {
+    // A concurrent item deletion must conflict with this write.
+    const item = await Item.updateOne(itemFilter(userId, itemId), { $inc: { __v: 1 } }, { session })
+    if (!item.matchedCount) return null
+    return new Wear({ ...fields, itemId }).save({ session })
+  })
+}
+
+async function deleteWear(userId, wearId) {
+  if (!mongoose.isObjectIdOrHexString(wearId)) return null
+  const itemIds = await Item.distinct('_id', { userId })
+  return Wear.findOneAndDelete({ _id: wearId, itemId: { $in: itemIds } })
+}
+
+module.exports = { getItems, getItem, getWears, createItem, editItem, deleteItem, addWear, deleteWear }
