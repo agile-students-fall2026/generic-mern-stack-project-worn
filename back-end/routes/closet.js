@@ -66,31 +66,60 @@ router.get('/items/:itemId/wears', requireItem(missingItem), async (req, res) =>
   res.json(wears.map(publicWear))
 })
 
+// #145 Saves an uploaded photo into public/uploads and returns the URL to store
+// on the item, or null for a file type we don't accept.
+async function savePhoto(file) {
+  const extension = photoExtensions.get(file.mimetype)
+  if (!extension) return null
+  const filename = randomUUID() + '.' + extension
+  const filePath = path.join(uploads, filename)
+  await fs.mkdir(uploads, { recursive: true })
+  await fs.writeFile(filePath, file.buffer, { flag: 'wx' })
+  return { url: '/static/uploads/' + filename, filePath }
+}
+
 router.post('/items/new', upload.single('photo'), validate.addItem, async (req, res) => {
   const fields = itemFields(req.body)
-  let photoPath
+  let photo
   if (req.file) {
-    const extension = photoExtensions.get(req.file.mimetype)
-    if (!extension) return res.status(400).json({ message: 'Unsupported photo format.' })
-    const filename = randomUUID() + '.' + extension
-    photoPath = path.join(uploads, filename)
-    await fs.mkdir(uploads, { recursive: true })
-    await fs.writeFile(photoPath, req.file.buffer, { flag: 'wx' })
-    fields.imageUrl = '/static/uploads/' + filename
+    photo = await savePhoto(req.file)
+    if (!photo) return res.status(400).json({ message: 'Unsupported photo format.' })
+    fields.imageUrl = photo.url
   }
   try {
     const item = await req.app.locals.store.createItem(req.user.id, fields, Number(req.body.pastWears))
     res.json(publicItem(item))
   } catch (err) {
-    if (photoPath) await fs.unlink(photoPath)
+    if (photo) await fs.unlink(photo.filePath)
     if (err.name === 'ValidationError') return res.json({ error: 'could not save item' })
     throw err
   }
 })
 
-router.post('/items/:itemId/edit', requireItem(missingItem), validate.editItem, async (req, res) => {
-  const item = await req.app.locals.store.editItem(req.user.id, req.params.itemId, itemFields(req.body))
-  return item ? res.json(publicItem(item)) : missingItem(res)
+router.post('/items/:itemId/edit', requireItem(missingItem), upload.single('photo'), validate.editItem, async (req, res) => {
+  const fields = itemFields(req.body)
+  let photo
+  if (req.file) {
+    // #145 A new photo was picked: save the file and store its URL
+    photo = await savePhoto(req.file)
+    if (!photo) return res.status(400).json({ message: 'Unsupported photo format.' })
+    fields.imageUrl = photo.url
+  } else if (!fields.imageUrl || fields.imageUrl.startsWith('blob:')) {
+    // No new photo: keep the one already saved. A blob: URL only exists in one browser tab.
+    delete fields.imageUrl
+  }
+  try {
+    const item = await req.app.locals.store.editItem(req.user.id, req.params.itemId, fields)
+    if (!item) {
+      if (photo) await fs.unlink(photo.filePath)
+      return missingItem(res)
+    }
+    res.json(publicItem(item))
+  } catch (err) {
+    if (photo) await fs.unlink(photo.filePath)
+    if (err.name === 'ValidationError') return res.json({ error: 'could not save item' })
+    throw err
+  }
 })
 
 router.post('/items/:itemId/delete', async (req, res) => {

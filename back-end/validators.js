@@ -72,6 +72,12 @@ const changePassword = [
   body('confirmPassword', "Passwords don't match.").custom((value, { req }) => value === req.body?.newPassword),
   badRequest,
 ]
+const resetPassword = [
+  body('token', 'This reset link is invalid or has expired.').isString().bail().notEmpty(),
+  password('newPassword'),
+  body('confirmPassword', "Passwords don't match.").custom((value, { req }) => value === req.body?.newPassword),
+  badRequest,
+]
 const addItem = [
   ...itemFields,
   body('pastWears', 'past wears must be a non-negative whole number').optional({ values: 'null' })
@@ -92,5 +98,5 @@ const logWear = [
 
 module.exports = {
   MIN_PASSWORD_LENGTH, WEAR_PERIODS, isValidEmail, isValidPassword, isPositiveInteger, isValidWearPeriod,
-  signup, login, forgotPassword, changeEmail, changePassword, addItem, editItem, bulkLog, logWear,
+  signup, login, forgotPassword, resetPassword, changeEmail, changePassword, addItem, editItem, bulkLog, logWear,
 }

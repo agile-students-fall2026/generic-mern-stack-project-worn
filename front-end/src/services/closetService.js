@@ -16,7 +16,10 @@ export function createItem(fields) {
   const payload = fields instanceof FormData ? { body: fields } : { json: fields }
   return closetRequest('/api/items/new', { method: 'POST', ...payload })
 }
-export const updateItem = (id, fields) => closetRequest(itemPath(id) + '/edit', { method: 'POST', json: fields })
+export function updateItem(id, fields) {
+  const payload = fields instanceof FormData ? { body: fields } : { json: fields }
+  return closetRequest(itemPath(id) + '/edit', { method: 'POST', ...payload })
+}
 export const deleteItem = id => closetRequest(itemPath(id) + '/delete', { method: 'POST' })
 
 export async function getWears(itemId) {

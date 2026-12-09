@@ -14,8 +14,8 @@ router.get('/', (req, res) => {
 router.post('/password', validate.changePassword, async (req, res) => {
   const { newPassword } = req.body ?? {}
 
-  await req.app.locals.users.updatePassword(req.user.id, newPassword, req.token)
-  res.json({ message: 'Password updated.' })
+  const token = await req.app.locals.users.updatePassword(req.user.id, newPassword, req.token)
+  res.json({ message: 'Password updated.', token })
 })
 
 router.post('/email', validate.changeEmail, async (req, res) => {

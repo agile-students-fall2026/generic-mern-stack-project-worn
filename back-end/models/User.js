@@ -7,7 +7,9 @@ const userSchema = new Schema({
     type: String, required: true, trim: true, lowercase: true, unique: true,
     validate: isValidEmail,
   },
-  sessionDigests: { type: [String], select: false, default: undefined },
+  tokenVersion: { type: Number, default: 0, select: false },
+  resetTokenDigest: { type: String, select: false },
+  resetTokenExpires: { type: Date, select: false },
   passwordHash: { type: String, required: true, select: false },
 }, {
   timestamps: true,
@@ -15,7 +17,9 @@ const userSchema = new Schema({
     virtuals: true,
     transform(doc, user) {
       delete user.passwordHash
-      delete user.sessionDigests
+      delete user.tokenVersion
+      delete user.resetTokenDigest
+      delete user.resetTokenExpires
       return user
     },
   },

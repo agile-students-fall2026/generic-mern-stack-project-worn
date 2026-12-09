@@ -43,12 +43,37 @@ function endSession(token) {
   sessions.delete(token)
 }
 
-function updatePassword(userId, newPassword, keepToken) {
+function endUserSessions(userId) {
+  for (const [token, sessionUserId] of sessions) {
+    if (sessionUserId === userId) sessions.delete(token)
+  }
+}
+
+// Like the JWT version: every old token stops working and a fresh one comes back.
+function updatePassword(userId, newPassword) {
   const user = findUserById(userId)
   user.passwordHash = hashPassword(newPassword)
-  for (const [token, sessionUserId] of sessions) {
-    if (sessionUserId === userId && token !== keepToken) sessions.delete(token)
-  }
+  endUserSessions(userId)
+  return createSession(userId)
+}
+
+let resets = new Map()
+
+function createPasswordReset(email) {
+  const user = findUserByEmail(email)
+  if (!user) return null
+  const token = crypto.randomBytes(32).toString('hex')
+  resets.set(token, { userId: user.id, expires: Date.now() + 30 * 60 * 1000 })
+  return { user, token }
+}
+
+function resetPassword(token, newPassword) {
+  const reset = resets.get(token)
+  resets.delete(token)
+  if (!reset || reset.expires < Date.now()) return false
+  findUserById(reset.userId).passwordHash = hashPassword(newPassword)
+  endUserSessions(reset.userId)
+  return true
 }
 
 function updateEmail(userId, newEmail) {
@@ -67,6 +92,7 @@ function deleteUser(userId) {
 function resetUsers() {
   users = []
   sessions = new Map()
+  resets = new Map()
   nextUserNumber = 1
   createUser(demoUser)
 }
@@ -85,5 +111,7 @@ module.exports = {
   deleteUser,
   updatePassword,
   updateEmail,
+  createPasswordReset,
+  resetPassword,
   resetUsers,
 }
