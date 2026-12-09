@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Button, PageHeader, Sheet } from '../components'
 import { getToken, logOut } from '../services/authService'
-import { deleteAccount, getProfile } from '../services/profileService'
+import { deleteAccount, getProfile, uploadPhoto } from '../services/profileService'
 
 export default function ProfilePage() {
   const navigate = useNavigate()
@@ -12,7 +12,8 @@ export default function ProfilePage() {
   const [deleteError, setDeleteError] = useState('')
   const [isWorking, setIsWorking] = useState(false)
 
-  const [photo, setPhoto] = useState(null)
+  const [photoError, setPhotoError] = useState('')
+  const [isUploading, setIsUploading] = useState(false)
 
   const [showLogout, setShowLogout] = useState(false)
   const [showDelete, setShowDelete] = useState(false)
@@ -36,10 +37,20 @@ export default function ProfilePage() {
     }
   }, [navigate])
 
-  function handlePhotoChange(event) {
+  async function handlePhotoChange(event) {
     const file = event.target.files[0]
-    if (file) {
-      setPhoto(URL.createObjectURL(file))
+    event.target.value = ''
+    if (!file) return
+
+    setPhotoError('')
+    setIsUploading(true)
+    try {
+      const updated = await uploadPhoto(file)
+      setUser(updated)
+    } catch (error) {
+      setPhotoError(error.message)
+    } finally {
+      setIsUploading(false)
     }
   }
 
@@ -92,8 +103,8 @@ export default function ProfilePage() {
       <PageHeader title="Profile" />
 
       <div className="flex items-center gap-4 px-4">
-        {photo ? (
-          <img src={photo} alt="Profile" className="h-20 w-20 rounded-full object-cover" />
+        {user.photoUrl ? (
+          <img src={user.photoUrl} alt="Profile" className="h-20 w-20 rounded-full object-cover" />
         ) : (
           <div className="h-20 w-20 rounded-full bg-stone-200"></div>
         )}
@@ -103,9 +114,10 @@ export default function ProfilePage() {
           <p className="text-sm text-stone-500">{user.email}</p>
 
           <label className="mt-2 block cursor-pointer text-sm font-medium">
-            Edit profile picture
-            <input type="file" accept="image/*" onChange={handlePhotoChange} className="hidden" />
+            {isUploading ? 'Uploading…' : 'Edit profile picture'}
+            <input type="file" accept="image/*" onChange={handlePhotoChange} disabled={isUploading} className="hidden" />
           </label>
+          {photoError && <p role="alert" className="mt-1 text-sm text-red-600">{photoError}</p>}
         </div>
       </div>
 
@@ -113,11 +125,10 @@ export default function ProfilePage() {
       <div className="mt-8 px-4">
         <h2 className="text-xs font-semibold text-stone-500">ACCOUNT</h2>
 
-        {/* don't have routes for these yet */}
-   <button type="button" onClick={() => navigate('/profile/edit-email')} className="flex w-full justify-between border-b border-stone-200 py-3 text-sm">
-     <span>Edit email</span>
-     <span>&gt;</span>
-   </button>
+          <button type="button" onClick={() => navigate('/profile/edit-email')} className="flex w-full justify-between border-b border-stone-200 py-3 text-sm">
+            <span>Edit email</span>
+            <span>&gt;</span>
+          </button>
           <button type="button" onClick={() => navigate('/profile/reset-password')} className="flex w-full justify-between border-b border-stone-200 py-3 text-sm">
             <span>Change password</span>
             <span>&gt;</span>

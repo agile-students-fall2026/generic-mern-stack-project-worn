@@ -16,7 +16,7 @@ function passwordMatches(password, stored) {
 }
 
 function publicUser(user) {
-  return { id: user.id, name: user.name, email: user.email, createdAt: user.createdAt }
+  return { id: user.id, name: user.name, email: user.email, createdAt: user.createdAt, photoUrl: user.photoUrl ?? null }
 }
 
 module.exports = { normalizeEmail, hashPassword, passwordMatches, publicUser }

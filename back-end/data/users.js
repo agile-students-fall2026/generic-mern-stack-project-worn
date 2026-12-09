@@ -16,7 +16,6 @@ function findUserByEmail(email) {
   return User.findOne({ email: normalizeEmail(email) }).select('+passwordHash')
 }
 
-// #130 Sign Up: save the user and hand back a JWT
 async function register({ email, password }) {
   const normalized = normalizeEmail(email)
   const user = await User.create({
@@ -25,7 +24,7 @@ async function register({ email, password }) {
   return { user, token: signToken(user) }
 }
 
-// #131 Log In: sign a JWT, unless the password changed since it was checked
+
 async function createSession(userId, passwordHash) {
   const user = await User.findOne({ _id: userId, passwordHash }).select('+tokenVersion')
   return user ? signToken(user) : null
@@ -39,11 +38,9 @@ async function userForToken(token) {
   return user
 }
 
-// JWTs live in the browser, so logging out is the front-end deleting its token.
+
 async function endSession() {}
 
-// #143 Reset Password: new password, every old token stops working, and the
-// caller gets a fresh token so this device stays logged in.
 async function updatePassword(userId, password) {
   const user = await User.findOneAndUpdate(
     { _id: userId },
@@ -53,12 +50,15 @@ async function updatePassword(userId, password) {
   return signToken(user)
 }
 
-// #142 Edit Email
 function updateEmail(userId, email) {
   return User.findByIdAndUpdate(userId, { email: normalizeEmail(email) }, { new: true, runValidators: true }).orFail()
 }
 
-// #144 Forgot Password, step 1: a one-time reset token. Only its hash is stored.
+function updatePhoto(userId, photoUrl) {
+  return User.findByIdAndUpdate(userId, { photoUrl }, { new: true, runValidators: true }).orFail()
+}
+
+
 async function createPasswordReset(email) {
   const token = crypto.randomBytes(32).toString('hex')
   const user = await User.findOneAndUpdate(
@@ -69,7 +69,7 @@ async function createPasswordReset(email) {
   return user ? { user, token } : null
 }
 
-// #144 Forgot Password, step 2: use the token once to set a new password.
+
 async function resetPassword(token, password) {
   const user = await User.findOneAndUpdate(
     { resetTokenDigest: digest(token), resetTokenExpires: { $gt: new Date() } },
@@ -94,5 +94,5 @@ function deleteUser(userId) {
 
 module.exports = {
   findUserByEmail, register, createSession, userForToken, endSession, updatePassword, updateEmail,
-  createPasswordReset, resetPassword, deleteUser,
+  createPasswordReset, resetPassword, deleteUser, updatePhoto,
 }
