@@ -1,12 +1,17 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Button, Input } from '../components'
+import { resetPasswordWithToken } from '../services/authService'
 import { changePassword } from '../services/profileService'
 
 const MIN_PASSWORD_LENGTH = 8
 
 export default function ResetPasswordPage() {
   const navigate = useNavigate()
+  // Opened from a forgot-password link (?token=...) or from the profile screen while logged in
+  const [searchParams] = useSearchParams()
+  const resetToken = searchParams.get('token')
+  const backTo = resetToken ? '/login' : '/profile'
 
   const [newPassword, setNewPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
@@ -45,8 +50,12 @@ export default function ResetPasswordPage() {
 
     setIsSubmitting(true)
     try {
-      await changePassword({ newPassword, confirmPassword })
-      navigate('/profile')
+      if (resetToken) {
+        await resetPasswordWithToken({ token: resetToken, newPassword, confirmPassword })
+      } else {
+        await changePassword({ newPassword, confirmPassword })
+      }
+      navigate(backTo)
     } catch (error) {
       setServerError(error.message)
       setIsSubmitting(false)
@@ -57,7 +66,7 @@ export default function ResetPasswordPage() {
     <div className="min-h-screen px-6 pt-12 pb-12">
       <button
         type="button"
-        onClick={() => navigate('/profile')}
+        onClick={() => navigate(backTo)}
         className="flex items-center gap-2 text-stone-700"
       >
         <span aria-hidden="true">←</span> Back

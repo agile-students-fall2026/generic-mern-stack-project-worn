@@ -35,14 +35,22 @@ router.post('/logout', requireAuth, async (req, res) => {
 })
 
 router.post('/forgot-password', validate.forgotPassword, async (req, res) => {
-  const { email } = req.body ?? {}
-
-  const user = await req.app.locals.users.findUserByEmail(email)
-  if (user) {
-    console.log('Reset email sent to ' + user.email)
+  const reset = await req.app.locals.users.createPasswordReset(req.body.email)
+  if (reset) {
+    const frontEnd = process.env.FRONTEND_URL || 'http://localhost:5173'
+    console.log(`Password reset link for ${reset.user.email}: ${frontEnd}/profile/reset-password?token=${reset.token}`)
   }
 
   res.json({ message: 'If an account exists for that email, a reset link has been sent.' })
+})
+
+router.post('/reset-password', validate.resetPassword, async (req, res) => {
+  const { token, newPassword } = req.body
+  const updated = await req.app.locals.users.resetPassword(token, newPassword)
+  if (!updated) {
+    return res.status(400).json({ message: 'This reset link is invalid or has expired.' })
+  }
+  res.json({ message: 'Password updated. You can log in now.' })
 })
 
 module.exports = router

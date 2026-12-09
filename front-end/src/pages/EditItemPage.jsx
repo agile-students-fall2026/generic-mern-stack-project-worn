@@ -21,6 +21,7 @@ const EditItemPage = () => {
   const [purchaseDate, setPurchaseDate] = useState('')
 
   const [imageUrl, setImageUrl] = useState(null)
+  const [photo, setPhoto] = useState(null)
 
   const [showDeleteSheet, setShowDeleteSheet] = useState(false)
 
@@ -45,6 +46,7 @@ const EditItemPage = () => {
 
     const file = event.target.files[0]
     if (file) {
+      setPhoto(file)
       setImageUrl(URL.createObjectURL(file))
 
     }
@@ -53,7 +55,17 @@ const EditItemPage = () => {
   const saveItem = async () => {
 
     try {
-      await updateItem(itemId, { name, category, price, purchaseDate, imageUrl })
+      // Send the photo file itself so the server saves it and stores its URL.
+      // imageUrl here is only a preview that exists in this browser tab.
+      const formData = new FormData()
+      formData.append('name', name)
+      formData.append('category', category)
+      formData.append('price', price)
+      formData.append('purchaseDate', purchaseDate)
+      if (photo) {
+        formData.append('photo', photo)
+      }
+      await updateItem(itemId, formData)
       navigate(`/closet/${itemId}`)
     } catch (err) {
       setError(err.message)

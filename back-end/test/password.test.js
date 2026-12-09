@@ -33,12 +33,13 @@ describe('POST /api/profile/password', () => {
     await logIn('brandnewpass').expect(200)
   })
 
-  it('keeps the current session logged in', async () => {
-    await changePassword({ newPassword: 'brandnewpass', confirmPassword: 'brandnewpass' })
+  it('returns a fresh token that keeps this device logged in', async () => {
+    const response = await changePassword({ newPassword: 'brandnewpass', confirmPassword: 'brandnewpass' })
 
+    expect(response.body.token).to.be.a('string').that.is.not.empty
     await request(app)
       .get('/api/profile')
-      .set('Authorization', `Bearer ${token}`)
+      .set('Authorization', `Bearer ${response.body.token}`)
       .expect(200)
   })
 

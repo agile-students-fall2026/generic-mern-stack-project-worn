@@ -10,7 +10,7 @@ export function getToken() {
   }
 }
 
-function saveToken(token) {
+export function saveToken(token) {
   try {
     localStorage.setItem(TOKEN_KEY, token)
   } catch {
@@ -59,5 +59,12 @@ export async function forgotPassword(email) {
   await apiRequest('/api/auth/forgot-password', {
     method: 'POST',
     json: { email: email.trim() },
+  })
+}
+
+export function resetPasswordWithToken({ token, newPassword, confirmPassword }) {
+  return apiRequest('/api/auth/reset-password', {
+    method: 'POST',
+    json: { token, newPassword, confirmPassword },
   })
 }
