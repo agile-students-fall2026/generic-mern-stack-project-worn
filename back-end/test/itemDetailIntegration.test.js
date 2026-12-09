@@ -1,12 +1,27 @@
 const { expect } = require('chai')
+require('dotenv').config()
+const mongoose = require('mongoose')
+const Item = require('../models/Item')
+const Wear = require('../models/Wear')
 
 describe('Item detail frontend services with Express', () => {
   let server
   let services
   let originalFetch
+  let testItem
 
-  before(async () => {
+  before(async function () {
+    this.timeout(10000)
     services = await import('../../front-end/src/services/closetService.js')
+    await mongoose.connect(process.env.MONGODB_URI)
+    testItem = await Item.create({ userId: new mongoose.Types.ObjectId(), name: "Test jacket", category: "Outerwear", price: 80 })
+  })
+
+  after(async function () {
+    this.timeout(10000)
+    await Wear.deleteMany({ itemId: testItem._id })
+    await Item.deleteMany({ _id: testItem._id })
+    await mongoose.disconnect()
   })
 
   beforeEach(async () => {
@@ -27,17 +42,14 @@ describe('Item detail frontend services with Express', () => {
     await new Promise(resolve => server.close(resolve))
   })
 
-  it('retrieves an item and deletes an estimate through the frontend services', async () => {
-    const item = await services.getItem('item-1')
-    expect(item).to.include({ id: 'item-1', price: 68 })
-    const response = await fetch('/api/items/item-1/bulk-log', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ count: 12 }),
-    })
-    const estimate = await response.json()
-    expect(await services.deleteWear(estimate.id)).to.deep.equal({ id: estimate.id })
-    const history = await fetch('/api/items/item-1/wears')
-    expect(await history.json()).to.deep.equal([])
-    expect(await services.getItem(item.id)).to.deep.equal(item)
+  it('retrieves an item, logs a wear and deletes it through the frontend services', async () => {
+    const item = await services.getItem(testItem.id)
+    expect(item).to.include({ id: testItem.id, price: 80 })
+    const wear = await services.logWear(testItem.id, '2026-12-01')
+    const history = await services.getWears(testItem.id)
+    expect(history.length).to.equal(1)
+    expect(await services.deleteWear(wear.id)).to.deep.equal({ id: wear.id })
+    expect(await services.getWears(testItem.id)).to.deep.equal([])
   })
 
   it('rejects missing resources with server messages', async () => {
