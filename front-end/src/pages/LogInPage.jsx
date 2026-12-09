@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { Button, Input } from '../components'
 import { logIn } from '../services/authService'
 
@@ -31,6 +31,7 @@ function validateLogIn({ email, password }) {
 export default function LogInPage() {
 
   const navigate = useNavigate()
+  const location = useLocation()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
@@ -52,7 +53,9 @@ export default function LogInPage() {
     setIsSubmitting(true)
     try {
       await logIn({ email, password })
-      navigate('/closet')
+      // Go back to the screen that sent us here, if any.
+      const from = location.state?.from
+      navigate(from ? from.pathname + (from.search ?? '') : '/closet', { replace: true })
     } catch (error) {
       setServerError(error.message)
     } finally {
