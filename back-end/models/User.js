@@ -7,6 +7,7 @@ const userSchema = new Schema({
     type: String, required: true, trim: true, lowercase: true, unique: true,
     validate: isValidEmail,
   },
+  photoUrl: { type: String, default: null },
   tokenVersion: { type: Number, default: 0, select: false },
   resetTokenDigest: { type: String, select: false },
   resetTokenExpires: { type: Date, select: false },
