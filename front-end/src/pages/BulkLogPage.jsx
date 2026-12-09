@@ -1,8 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { getItem, getWears, addWearEstimate } from '../services/closetService'
-import { Button, Input, PageHeader } from '../components'
+import { Button, Input, PageHeader, Tabs } from '../components'
 import { costPerWear, formatMoney, withWearStats } from '../utils/itemStats'
+
+const PERIODS = [
+  { value: 'this-year', label: 'This year' },
+  { value: 'last-year', label: 'Last year' },
+  { value: 'all-time', label: 'All time' },
+]
 
 export default function BulkLogPage() {
   const { itemId } = useParams()
@@ -16,6 +22,7 @@ function BulkLogForm({ itemId }) {
   const [saveError, setSaveError] = useState('')
   const [item, setItem] = useState(null)
   const [estimate, setEstimate] = useState('')
+  const [period, setPeriod] = useState('all-time')
   const [error, setError] = useState('')
 
   useEffect(() => {
@@ -44,7 +51,7 @@ function BulkLogForm({ itemId }) {
     setSaving(true)
     setSaveError('')
     try {
-      await addWearEstimate(itemId, { count })
+      await addWearEstimate(itemId, { count, period })
       navigate(`/closet/${itemId}`, { replace: true })
     } catch {
       setSaveError('Could not save your estimate. Please try again.')
@@ -75,6 +82,11 @@ function BulkLogForm({ itemId }) {
           <p className="text-sm leading-6 text-stone-600">
             Owned this before you started using Worn? Estimate how many times you've worn it.
           </p>
+
+          <div>
+            <p className="mb-1.5 text-sm font-medium text-stone-700">Time period</p>
+            <Tabs label="Time period" options={PERIODS} value={period} onChange={setPeriod} />
+          </div>
 
           <Input
             label="Estimated wears"
