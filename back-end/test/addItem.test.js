@@ -1,4 +1,4 @@
-const { describeOnAtlas, useAtlasAccount } = require('./support/atlas')
+const { useAtlasAccount } = require('./support/atlas')
 const chai = require("chai")
 const chaiHttp = require("chai-http")
 const server = require("../app")
@@ -8,7 +8,7 @@ const Wear = require("../models/Wear")
 chai.use(chaiHttp)
 chai.should()
 
-describeOnAtlas("POST request to /api/items/new route", () => {
+describe("POST request to /api/items/new route", () => {
   const account = useAtlasAccount()
 
   it("it should respond with the new item when everything is filled in", done => {

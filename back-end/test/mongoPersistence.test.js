@@ -6,16 +6,14 @@ const { createApp } = require('../app')
 const User = require('../models/User')
 const Wear = require('../models/Wear')
 const users = require('../data/users')
+const { connectTestDb } = require('./helpers/db')
 
-// Use the team's isolated test database only when explicitly configured.
-const uri = process.env.TEST_MONGODB_URI
-const describeWithDatabase = uri ? describe : describe.skip
-describeWithDatabase('Atlas persistence', function () {
+describe('Atlas persistence', function () {
   this.timeout(60000)
   const emails = [0, 1].map(() => 'test-' + randomUUID() + '@example.com')
 
   before(async () => {
-    await mongoose.connect(uri)
+    await connectTestDb()
     await Promise.all(mongoose.modelNames().map(name => mongoose.model(name).init()))
   })
 
@@ -46,7 +44,7 @@ describeWithDatabase('Atlas persistence', function () {
       .send({ date: '2026-01-15' }).expect(201)
 
     await mongoose.disconnect()
-    await mongoose.connect(uri)
+    await connectTestDb()
     api = request(createApp())
     await api.get(path).set('Authorization', owner).expect(200, item)
     const history = await api.get(path + '/wears').set('Authorization', owner).expect(200)

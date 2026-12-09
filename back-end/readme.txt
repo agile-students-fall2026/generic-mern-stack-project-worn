@@ -13,6 +13,7 @@ transaction. Rerunning fills in missing fixtures and preserves existing records.
 Run the API from back-end with npm start after setting MONGODB_URI in .env.
 The server connects before accepting requests. Use an Atlas database that
 supports transactions for item, wear, and account changes. To run the live
-persistence check, set TEST_MONGODB_URI to a separate test database, then run
+persistence check, set MONGODB_URI_TEST to a separate test database or use the
+default worn_test database on the configured cluster. Run
 node --env-file=.env ./node_modules/mocha/bin/mocha.js --no-config test/mongoPersistence.test.js
 from back-end. The test creates two temporary users and cleans up their data.

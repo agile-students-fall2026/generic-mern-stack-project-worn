@@ -46,9 +46,23 @@ The app will be available at the local URL Vite prints in the terminal (typicall
 
 ### Back-end
 
-Express.js server. It uses hard-coded mock data for now, until we add a database.
+Express.js server backed by MongoDB Atlas.
 
 **Requirements:** Node.js 20 or newer.
+
+**Environment variables:** the server reads its settings from `back-end/.env`, which is git-ignored and must never be committed. Create it from the template, then fill in the shared values (ask the team):
+
+```bash
+cd back-end
+cp .env.example .env
+```
+
+| Variable | What it is |
+|---|---|
+| `MONGODB_URI` | MongoDB Atlas connection string, including the `worn` database name |
+| `JWT_SECRET` | Secret used to sign login tokens |
+
+The server exits with an error at startup if `MONGODB_URI` is missing.
 
 ```bash
 cd back-end
@@ -66,6 +80,8 @@ npm test
 ```
 
 This runs all the tests in `back-end/test/` and prints a code coverage table at the end.
+
+Tests that need MongoDB use a separate `worn_test` database on the same cluster as `MONGODB_URI`, so they never change the app's data. To use a different database, set `MONGODB_URI_TEST` in `back-end/.env`. The tests refuse to run if that points at the app database.
 
 ### Running the whole app
 

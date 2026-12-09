@@ -1,8 +1,8 @@
 const { expect } = require('chai')
-const { describeOnAtlas, useAtlasAccount } = require('./support/atlas')
+const { useAtlasAccount } = require('./support/atlas')
 const Item = require('../models/Item')
 
-describeOnAtlas('Item detail frontend services with Express', () => {
+describe('Item detail frontend services with Express', () => {
   const account = useAtlasAccount()
   let server
   let services
