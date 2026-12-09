@@ -1,6 +1,5 @@
-The back-end of your project will live in this directory.
-
-You will most likely initiate the back-end Node.js/Express.js server by running the "npm init" command from within this directory.
+The Express.js back-end for Worn lives in this directory. It stores its data in
+MongoDB Atlas using mongoose, and logins use JSON Web Tokens.
 
 Demo database seed (#146)
 
@@ -10,7 +9,8 @@ Atlas URI including the intended demo database name, then run npm run seed.
 The script inserts the demo account, its closet items and wear history in a
 transaction. Rerunning fills in missing fixtures and preserves existing records.
 
-Run the API from back-end with npm start after setting MONGODB_URI in .env.
+Run the API from back-end with npm start after setting MONGODB_URI and
+JWT_SECRET in .env.
 The server connects before accepting requests. Use an Atlas database that
 supports transactions for item, wear, and account changes. To run the live
 persistence check, set MONGODB_URI_TEST to a separate test database or use the

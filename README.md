@@ -48,7 +48,7 @@ The app will be available at the local URL Vite prints in the terminal (typicall
 
 Express.js server backed by MongoDB Atlas.
 
-**Requirements:** Node.js 20 or newer.
+**Requirements:** Node.js 20.19 or newer.
 
 **Environment variables:** the server reads its settings from `back-end/.env`, which is git-ignored and must never be committed. Create it from the template, then fill in the shared values (ask the team):
 
@@ -57,10 +57,10 @@ cd back-end
 cp .env.example .env
 ```
 
-| Variable | What it is |
-|---|---|
+| Variable      | What it is                                                          |
+| ------------- | ------------------------------------------------------------------- |
 | `MONGODB_URI` | MongoDB Atlas connection string, including the `worn` database name |
-| `JWT_SECRET` | Secret used to sign login tokens |
+| `JWT_SECRET`  | Secret used to sign login tokens                                    |
 
 The server exits with an error at startup if `MONGODB_URI` is missing.
 
@@ -70,7 +70,16 @@ npm install
 npm start
 ```
 
-The server runs at `http://localhost:3000`. To try a route, open `http://localhost:3000/api/items/item-1` in your browser.
+The server runs at `http://localhost:3000`. To try a route, open `http://localhost:3000/api/health` in your browser.
+
+To add the demo account and a sample closet to the database, run this once (it is safe to run again; it only adds what is missing):
+
+```bash
+cd back-end
+npm run seed
+```
+
+Then log in with `demo@worn.app` and the password `password123`.
 
 **Testing:** The back-end uses mocha and chai for unit tests.
 
