@@ -1,33 +1,7 @@
 import { apiRequest } from './api.js'
+import { authHeaders, clearToken, saveToken } from './token.js'
 
-const TOKEN_KEY = 'worn-token'
-
-export function getToken() {
-  try {
-    return localStorage.getItem(TOKEN_KEY)
-  } catch {
-    return null
-  }
-}
-
-export function saveToken(token) {
-  try {
-    localStorage.setItem(TOKEN_KEY, token)
-  } catch {
-  }
-}
-
-export function clearToken() {
-  try {
-    localStorage.removeItem(TOKEN_KEY)
-  } catch {
-  }
-}
-
-export function authHeaders() {
-  const token = getToken()
-  return token ? { Authorization: `Bearer ${token}` } : {}
-}
+export { authHeaders, clearToken, getToken, saveToken } from './token.js'
 
 export async function signUp({ email, password }) {
   const { user, token } = await apiRequest('/api/auth/signup', {
