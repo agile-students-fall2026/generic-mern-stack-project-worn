@@ -1,11 +1,11 @@
-name: back-end tests
+name: front-end build
 
 on:
   push:
   pull_request:
 
 jobs:
-  test:
+  build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -15,12 +15,9 @@ jobs:
           node-version: 20
 
       - name: install
-        working-directory: back-end
+        working-directory: front-end
         run: npm install
 
-      - name: run tests
-        working-directory: back-end
-        run: npm test
-        env:
-          MONGODB_URI: ${{ secrets.MONGODB_URI }}
-          JWT_SECRET: ${{ secrets.JWT_SECRET }}
+      - name: build
+        working-directory: front-end
+        run: npm run build
