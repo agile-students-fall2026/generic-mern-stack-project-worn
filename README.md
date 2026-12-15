@@ -104,6 +104,66 @@ The front-end gets its data from the back-end, so you need both running at the s
 2. In the second terminal, start the front-end: `cd front-end`, then `npm run dev`
 3. Open the URL Vite prints (typically `http://localhost:5173`)
 
+## Deployment
+
+The app is deployed on a Digital Ocean Droplet. The back-end serves the built front-end, so only one server runs on the Droplet, at port 3000.
+
+### First time setup
+
+1. SSH into the Droplet:
+
+   ```bash
+   ssh <username>@167.99.7.213
+   ```
+
+2. Install Node.js 20.19 or newer, then install pm2:
+
+   ```bash
+   npm install -g pm2
+   ```
+
+3. Clone the repository:
+
+   ```bash
+   git clone https://github.com/agile-students-fall2026/generic-mern-stack-project-worn.git
+   cd generic-mern-stack-project-worn
+   ```
+
+4. Create `back-end/.env` with `MONGODB_URI` and `JWT_SECRET` (ask the team for the values). Do no commit this file!! The Droplet's IP address must be allowed in MongoDB Atlas Network Access.
+
+5. Build the front-end:
+
+   ```bash
+   cd front-end
+   npm install
+   npm run build
+   ```
+
+6. Install the back-end and start it with pm2:
+
+   ```bash
+   cd ../back-end
+   npm install
+   pm2 start server.js --name worn
+   ```
+
+7. Open `http://167.99.7.213:3000` in your browser.
+
+### Updating the live site
+
+After changes are merged into `main`, SSH into the Droplet and run:
+
+```bash
+cd generic-mern-stack-project-worn
+git pull
+cd front-end
+npm install
+npm run build
+cd ../back-end
+npm install
+pm2 restart worn
+```
+
 ## Additional Documentation
 
 - [CONTRIBUTING.md](./CONTRIBUTING.md)
