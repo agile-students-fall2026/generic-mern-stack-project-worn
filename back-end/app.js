@@ -7,6 +7,8 @@ const { apiNotFound, errorHandler } = require('./middleware/errors')
 const users = require('./data/users')
 const store = require('./data/store')
 
+const frontEndPath = path.join(__dirname, '../front-end/dist')
+
 function createApp(services = { users, store }) {
   const app = express()
   Object.assign(app.locals, services)
@@ -18,6 +20,13 @@ function createApp(services = { users, store }) {
   app.use('/api/profile', profileRoutes)
   app.use('/api', closetRoutes)
   app.use('/api', apiNotFound)
+  app.use(express.static(frontEndPath))
+  app.use((req, res, next) => {
+    if (req.method !== 'GET' || req.path.startsWith('/static')) return next()
+    res.sendFile(path.join(frontEndPath, 'index.html'), err => {
+      if (err && !res.headersSent) next()
+    })
+  })
   app.use(errorHandler)
   return app
 }
