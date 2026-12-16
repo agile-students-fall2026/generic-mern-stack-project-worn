@@ -1,0 +1,19 @@
+# #189 Run Worn with: docker compose up -d --build
+# needs back-end/.env (MONGODB_URI, JWT_SECRET); it is never copied into the image.
+services:
+  worn:
+    build: .
+    image: worn
+    env_file: ./back-end/.env
+    environment:
+      PORT: 3000
+    ports:
+
+      - "${HOST_PORT:-3000}:3000"
+    volumes:
+
+      - uploads:/app/back-end/public/uploads
+    restart: unless-stopped
+
+volumes:
+  uploads:
