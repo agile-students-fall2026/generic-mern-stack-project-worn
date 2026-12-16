@@ -1,0 +1,18 @@
+# #188 keep the image small and keep secrets out of it.
+**/node_modules
+**/.env
+**/.env.*
+!**/.env.example
+front-end/dist
+back-end/public/uploads
+back-end/coverage
+back-end/.nyc_output
+.git
+.github
+.automations
+.cursor
+.claude
+.githooks
+ux-design
+**/*.log
+.DS_Store
