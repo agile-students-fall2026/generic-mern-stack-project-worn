@@ -106,20 +106,32 @@ The front-end gets its data from the back-end, so you need both running at the s
 
 ## Deployment
 
-The app is deployed on a Digital Ocean Droplet. The back-end serves the built front-end, so only one server runs on the Droplet, at port 3000.
+The app runs in a Docker container on a Digital Ocean Droplet: [http://167.99.7.213:3000/](http://167.99.7.213:3000/)
 
-### First time setup
+The `Dockerfile` builds the front-end and runs the back-end, which serves it, so a single container runs on port 3000. `docker-compose.yml` loads the secrets from `back-end/.env` and keeps uploaded photos in a Docker volume named `uploads`, so they survive rebuilds, restarts and reboots.
 
-1. SSH into the Droplet:
+### Run it locally with Docker
+
+Requires [Docker Desktop](https://www.docker.com/products/docker-desktop/) and `back-end/.env` (see [Back-end](#back-end)).
+
+```bash
+docker compose up --build
+```
+
+Open `http://localhost:3000`. If port 3000 is already in use, run `HOST_PORT=3001 docker compose up --build` and open `http://localhost:3001` instead.
+
+### First time setup on the Droplet
+
+1. SSH into the Droplet (ask a teammate to add your public SSH key first):
 
    ```bash
-   ssh <username>@167.99.7.213
+   ssh root@167.99.7.213
    ```
 
-2. Install Node.js 20.19 or newer, then install pm2:
+2. Install Docker:
 
    ```bash
-   npm install -g pm2
+   curl -fsSL https://get.docker.com | sh
    ```
 
 3. Clone the repository:
@@ -129,41 +141,30 @@ The app is deployed on a Digital Ocean Droplet. The back-end serves the built fr
    cd generic-mern-stack-project-worn
    ```
 
-4. Create `back-end/.env` with `MONGODB_URI` and `JWT_SECRET` (ask the team for the values). Do no commit this file!! The Droplet's IP address must be allowed in MongoDB Atlas Network Access.
+4. Create `back-end/.env` with `MONGODB_URI` and `JWT_SECRET` (ask the team for the values). Never commit this file. The Droplet's IP address must be allowed in MongoDB Atlas Network Access.
 
-5. Build the front-end:
-
-   ```bash
-   cd front-end
-   npm install
-   npm run build
-   ```
-
-6. Install the back-end and start it with pm2:
+5. Build and start the container:
 
    ```bash
-   cd ../back-end
-   npm install
-   pm2 start server.js --name worn
+   docker compose up -d --build
    ```
 
-7. Open `http://167.99.7.213:3000` in your browser.
+   It restarts on its own if it crashes or the Droplet reboots.
 
 ### Updating the live site
 
-After changes are merged into `main`, SSH into the Droplet and run:
+After changes are merged into `master`, SSH into the Droplet and run:
 
 ```bash
 cd generic-mern-stack-project-worn
 git pull
-cd front-end
-npm install
-npm run build
-cd ../back-end
-npm install
-pm2 restart worn
+docker compose up -d --build
 ```
 
-## Additional Documentation
+### Checking on it
 
-- [CONTRIBUTING.md](./CONTRIBUTING.md)
+```bash
+docker compose ps                # should say "Up"
+docker compose logs --tail 50    # recent server output
+curl localhost:3000/api/health   # {"status":"ok"}
+```
